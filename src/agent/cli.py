@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import sys
+from pathlib import Path
 
 from dotenv import load_dotenv
 
@@ -28,7 +29,7 @@ def _print_state(session: Session) -> None:
 
 
 def main() -> None:
-    load_dotenv()
+    load_dotenv(Path(__file__).resolve().parents[2] / ".env")
     from .llm import AnthropicLLM
 
     llm = AnthropicLLM()

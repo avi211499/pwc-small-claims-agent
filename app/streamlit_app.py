@@ -10,6 +10,7 @@ Preview mode:   http://localhost:8501/?preview=1   (scripted answers, no API key
 from __future__ import annotations
 
 import os
+from pathlib import Path
 
 import streamlit as st
 from dotenv import load_dotenv
@@ -22,7 +23,8 @@ from agent.preview import PREVIEW_BANNER, SCRIPT_USER_MESSAGES, PreviewLLM
 from agent.render import save
 from agent.state import LIST_FIELDS, FieldStatus, Phase
 
-load_dotenv()
+# explicit path: find_dotenv() can't locate the file when Streamlit exec()s the script
+load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 st.set_page_config(page_title="סוכן לניסוח כתבי תביעה קטנה", page_icon="⚖️", layout="wide")
 
 st.markdown("""
