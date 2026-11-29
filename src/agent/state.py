@@ -88,13 +88,26 @@ class ClaimState(BaseModel):
     questions_per_turn: list[int] = Field(default_factory=list)
 
     # ---- accessors -------------------------------------------------------
+    def list_complete(self, key: str) -> bool:
+        """A list counts as answered only when its items carry the details the document needs.
+        ("I contacted them 3 times" creates 3 contacts with no date/channel: that is NOT an answer.)"""
+        items = getattr(self, key)
+        if not items:
+            return False
+        if key == "contacts":
+            return all(c.date and c.channel for c in items)
+        if key == "damages":
+            return all(d.amount_ils > 0 for d in items)
+        return True
+
     def field(self, key: str) -> FieldValue:
         if key not in self.fields:
             self.fields[key] = FieldValue()
         fv = self.fields[key]
-        # list fields are "provided" once the list has items
-        if key in LIST_FIELDS and getattr(self, key) and fv.status == FieldStatus.MISSING:
-            fv.status = FieldStatus.PROVIDED
+        # list fields: status follows the list's completeness, unless the user explicitly
+        # said "don't know" / "not relevant" (UNKNOWN / N/A are kept)
+        if key in LIST_FIELDS and fv.status in (FieldStatus.MISSING, FieldStatus.PROVIDED):
+            fv.status = FieldStatus.PROVIDED if self.list_complete(key) else FieldStatus.MISSING
         return fv
 
     def value(self, key: str) -> str | None:

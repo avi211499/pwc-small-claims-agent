@@ -31,9 +31,18 @@ def test_never_more_than_three_questions():
 
 
 def _answer_all(state, qs):
+    """Simulate a cooperative user: value fields get a value, list fields get a complete item."""
+    from agent.state import Contact, DamageItem, EvidenceItem
     for q in qs:
-        fv = state.field(q.key)
-        fv.status, fv.value = FieldStatus.PROVIDED, "x"
+        if q.key == "contacts":
+            state.contacts = [Contact(date="17.7", channel="טלפון", summary="x", documented=False, source_quote="x")]
+        elif q.key == "damages":
+            state.damages = [DamageItem(label="השבה", amount_ils=3200, basis=None, source_quote="x")]
+        elif q.key == "evidence":
+            state.evidence = [EvidenceItem(label="קבלה", exists=True, source_quote="x")]
+        else:
+            fv = state.field(q.key)
+            fv.status, fv.value = FieldStatus.PROVIDED, "x"
 
 
 def test_first_turns_ask_what_the_assignment_expects():
@@ -107,3 +116,35 @@ def test_interview_terminates():
         turns += 1
         assert turns < 30
     assert s.is_ready_for_confirmation()
+
+
+def test_contacts_without_details_are_still_asked():
+    """Regression (found in the first real-model run): "I contacted them 3 times" produced
+    3 contacts with no date/channel, the list looked 'answered', and the agent never asked
+    when/how. Incomplete list items must keep the field open."""
+    from agent.state import Contact
+    s = ac_opening_state()
+    s.contacts = [Contact(date=None, channel=None, summary="פנייה", documented=None, source_quote="3 פעמים")
+                  for _ in range(3)]
+    assert s.field("contacts").status == FieldStatus.MISSING
+    asked = set()
+    while qs := planner.plan_next_questions(s):
+        asked |= {q.key for q in qs}
+        planner.mark_asked(s, qs)
+        planner.retire_exhausted_fields(s)
+    assert "contacts" in asked
+
+
+def test_complete_contacts_count_as_answered():
+    from agent.state import Contact
+    s = ac_opening_state()
+    s.contacts = [Contact(date="17.7", channel="טלפון", summary="הובטח טכנאי", documented=False, source_quote="x")]
+    assert s.field("contacts").status == FieldStatus.PROVIDED
+
+
+def test_explicit_unknown_contacts_are_respected():
+    from agent.state import Contact
+    s = ac_opening_state()
+    s.contacts = [Contact(date=None, channel=None, summary="פנייה", documented=None, source_quote="x")]
+    s.field("contacts").status = FieldStatus.UNKNOWN          # user: "I don't remember the dates"
+    assert s.field("contacts").status == FieldStatus.UNKNOWN
