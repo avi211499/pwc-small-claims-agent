@@ -93,7 +93,8 @@ def _context(state: ClaimState, content: DraftContent) -> dict:
             "name": defendant_name,
             "id": _v(state, "defendant_id_number", f"{id_label} של {t.defendant}"),
             "id_label": id_label,
-            "show_id": True,
+            # "not relevant" (e.g. a private person, user said skip): don't print an ID placeholder
+            "show_id": state.field("defendant_id_number").status != FieldStatus.NOT_APPLICABLE,
             "address": _v(state, "defendant_address", "כתובת הנתבע"),
         },
         content=content,

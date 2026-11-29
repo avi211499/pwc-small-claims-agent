@@ -141,3 +141,10 @@ def test_draft_requires_confirmation():
     orch.drafter.llm.extractions = [clean_content(), judge_report(5)]
     orch.draft(session)
     assert session.state.phase == Phase.DONE and session.draft is not None
+
+
+def test_not_applicable_defendant_id_is_hidden():
+    s = ac_full_state()
+    s.fields["defendant_id_number"] = FieldValue(status=FieldStatus.NOT_APPLICABLE)
+    md = render(s, ac_content()).claim_md
+    assert "ח.פ." not in md.split("## כתב תביעה")[0]

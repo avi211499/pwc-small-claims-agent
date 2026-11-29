@@ -21,7 +21,7 @@ from .interviewer import Interviewer
 from .judge import Judge
 from .llm import LLM
 from .render import RenderedDraft, render
-from .state import ClaimState, Phase
+from .state import LIST_FIELDS, ClaimState, FieldStatus, Phase
 
 OPENING_MESSAGE = (
     "שלום! אני עוזר/ת לניסוח כתבי תביעה לבית משפט לתביעות קטנות.\n"
@@ -50,6 +50,7 @@ class Session:
     state: ClaimState = field(default_factory=ClaimState)
     history: list[tuple[str, str]] = field(default_factory=lambda: [("assistant", OPENING_MESSAGE)])
     last_questions: list[str] = field(default_factory=list)
+    last_question_keys: list[str] = field(default_factory=list)
     announced_flags: set[str] = field(default_factory=set)
     content: DraftContent | None = None
     draft: RenderedDraft | None = None
@@ -116,6 +117,7 @@ class Orchestrator:
         # (a) understand
         extraction = self.extractor.extract(state, user_message, session.last_questions)
         notes = apply_extraction(state, extraction)
+        notes += self._apply_implicit_skips(session, extraction)
 
         # (b) rules
         flags = rules.evaluate(state)
@@ -159,6 +161,7 @@ class Orchestrator:
         if not questions and not extraction.conflicts and not rules.is_blocked(flags) \
                 and state.is_ready_for_confirmation():
             state.phase = Phase.CONFIRM
+            session.last_question_keys = []
             prefix = ("\n".join(notices) + "\n\n") if notices else ""
             return self._reply(session, TurnResult(reply=prefix + build_summary(state), phase=state.phase,
                                                    change_notes=notes,
@@ -172,10 +175,39 @@ class Orchestrator:
             conflicts=extraction.conflicts,
             user_question=extraction.user_question if extraction.user_intent == "question" else None,
         )
+        session.last_question_keys = [q.key for q in questions]
         session.last_questions = [q.text_he for q in questions] + \
             [f"הבהרה: {c.key} – {c.old_value} או {c.new_value}?" for c in extraction.conflicts]
         return self._reply(session, TurnResult(reply=reply, phase=state.phase, questions=questions,
                                                change_notes=notes, new_flags=[f.code for f in new_flags]))
+
+    @staticmethod
+    def _apply_implicit_skips(session: Session, extraction) -> list[str]:
+        """The user answered SOME of last turn's questions and ignored others -> the ignored
+        ones were skipped on purpose (the agent tells users they may skip). Mark them UNKNOWN
+        (placeholder in the document) instead of asking again.
+        Exception: a *critical* field gets one reminder (e.g. defendant's address: without it
+        the court can't summon the defendant). If the user answered none of the questions
+        (e.g. asked something else), nothing is treated as skipped."""
+        asked = session.last_question_keys
+        if not asked or extraction.injection_attempt:
+            return []
+        state = session.state
+        answered = {u.key for u in extraction.field_updates}
+        answered |= {name for name in LIST_FIELDS if getattr(extraction, name) is not None}
+        if not answered & set(asked):
+            return []
+        notes = []
+        for key in asked:
+            spec = state.playbook.field(key)
+            fv = state.field(key)
+            if key in answered or spec is None or fv.status != FieldStatus.MISSING:
+                continue
+            if spec.priority == "critical":
+                continue
+            fv.status = FieldStatus.UNKNOWN
+            notes.append(f"{key}: skipped by user (answered other questions, not this one)")
+        return notes
 
     @staticmethod
     def _reply(session: Session, result: TurnResult) -> TurnResult:

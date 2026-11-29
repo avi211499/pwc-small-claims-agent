@@ -84,3 +84,50 @@ def test_reaches_confirmation_then_draft():
     llm.extractions = [extraction(user_intent="confirm")]
     final = orch.handle(session, "מאשר")
     assert final.phase == Phase.DRAFT
+
+
+# ---- skipping (user feedback: "if it says I may skip and I skip, don't ask again") ----
+def _start(extractions):
+    llm = FakeLLM([AC_OPENING] + extractions)
+    orch, session = Orchestrator(llm), Session()
+    first = orch.handle(session, "קניתי מזגן...")
+    return orch, session, first
+
+
+def test_partially_answered_turn_skips_the_ignored_questions():
+    # turn 1 asks purchase_date + receipt_exists; user answers only the date
+    orch, session, first = _start([extraction(field_updates=[upd("purchase_date", "3 ביולי")])])
+    assert [q.key for q in first.questions] == ["purchase_date", "receipt_exists"]
+    r = orch.handle(session, "ב-3 ביולי")
+    assert session.state.field("receipt_exists").status.value == "unknown"     # placeholder, not re-asked
+    assert "receipt_exists" not in [q.key for q in r.questions]
+
+
+def test_critical_field_gets_one_reminder_even_when_skipped():
+    both = extraction(field_updates=[upd("purchase_date", "3 ביולי"), upd("receipt_exists", "כן")])
+    only_legal_name = extraction(field_updates=[upd("defendant_legal_name", 'א.ב. בע"מ')])
+    orch, session, _ = _start([both, only_legal_name])
+    r2 = orch.handle(session, "3 ביולי, יש קבלה")
+    assert [q.key for q in r2.questions] == ["defendant_address", "defendant_legal_name", "defendant_id_number"]
+    r3 = orch.handle(session, 'השם הרשמי א.ב. בע"מ')
+    assert session.state.field("defendant_id_number").status.value == "unknown"  # optional: skipped
+    assert "defendant_address" in [q.key for q in r3.questions]                  # critical: one reminder
+
+
+def test_answering_nothing_asked_is_not_a_skip():
+    # user ignores the questions entirely (e.g. asks something) -> nothing is marked skipped
+    orch, session, _ = _start([extraction(user_intent="question", user_question="כמה זה עולה?")])
+    r = orch.handle(session, "כמה עולה להגיש תביעה?")
+    assert session.state.field("receipt_exists").status.value == "missing"
+    assert "receipt_exists" in [q.key for q in r.questions]
+
+
+def test_explicit_not_applicable_is_respected():
+    na = extraction(field_updates=[upd("defendant_address", "ירושלים 1, ירושלים"),
+                                   upd("defendant_legal_name", None, "n/a"), upd("defendant_id_number", None, "n/a")])
+    both = extraction(field_updates=[upd("purchase_date", "3 ביולי"), upd("receipt_exists", "כן")])
+    orch, session, _ = _start([both, na])
+    orch.handle(session, "3 ביולי, יש קבלה")
+    r = orch.handle(session, "הוא גר בירושלים 1 ירושלים, הרכב פרטי")
+    asked = [q.key for q in r.questions]
+    assert "defendant_legal_name" not in asked and "defendant_id_number" not in asked
