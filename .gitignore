@@ -8,3 +8,7 @@ outputs/*
 !outputs/.gitkeep
 evals/results/raw/
 logs/
+
+# tool-generated skill symlinks (point into .venv)
+.agents/
+.claude/skills/
