@@ -1,0 +1,8 @@
+[server]
+headless = true          # no first-run email prompt, no auto-opened browser tab
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+base = "light"
