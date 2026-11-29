@@ -26,6 +26,9 @@ class FakeLLM:
         self.text_calls: list[str] = []
 
     def parse(self, *, system, user, output_model, effort, purpose):
+        from agent.gap_finder import GapResult
+        if output_model is GapResult and not (self.extractions and isinstance(self.extractions[0], GapResult)):
+            return GapResult(questions=[])      # default: nothing missing (tests that care queue one)
         return self.extractions.pop(0)
 
     def text(self, *, system, user, effort, purpose):

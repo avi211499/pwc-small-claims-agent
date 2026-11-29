@@ -6,7 +6,7 @@
 # group: קובע את סדר השאלות ואת קיבוץ השאלות בתור (ראו group_order)
 # kind:  value (ברירת מחדל) | list (רשימה ב-State: contacts / damages / evidence)
 
-group_order: [transaction, defendant, incident, contacts, damages, evidence, personal]
+group_order: [transaction, defendant, incident, contacts, damages, evidence, gap, personal]
 
 group_titles_he:
   transaction: "פרטי העסקה"
@@ -15,6 +15,7 @@ group_titles_he:
   contacts: "פניות לנתבע"
   damages: "הנזק ומה מבקשים"
   evidence: "ראיות"
+  gap: "השלמות לפי המקרה"
   personal: "פרטי התובע"
 
 fields:
@@ -55,6 +56,20 @@ fields:
     priority: optional
     hint_he: "מספר ח.פ. או עוסק מורשה, אם מופיע בקבלה"
     where_to_find_he: "בקבלה או בחשבונית, או בחיפוש לפי שם באתר רשם החברות"
+
+  - key: defendant_phone
+    label_he: "טלפון הנתבע"
+    group: defendant
+    priority: optional
+    ask: false
+    hint_he: "טלפון של הנתבע"
+
+  - key: additional_info
+    label_he: "פרטים נוספים"
+    group: incident
+    priority: optional
+    ask: false
+    hint_he: "מידע רלוונטי נוסף שהמשתמש מסר ואין לו שדה ייעודי"
 
   - key: contacts
     kind: list

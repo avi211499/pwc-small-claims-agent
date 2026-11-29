@@ -148,3 +148,17 @@ def test_not_applicable_defendant_id_is_hidden():
     s.fields["defendant_id_number"] = FieldValue(status=FieldStatus.NOT_APPLICABLE)
     md = render(s, ac_content()).claim_md
     assert "ח.פ." not in md.split("## כתב תביעה")[0]
+
+
+def test_annexes_renumbered_by_first_mention():
+    """Judge feedback: annexes were referenced 5, 4, 3, 2, 1. Renumber by first appearance."""
+    from agent.drafter import renumber_annexes
+    s = ac_full_state()                         # in hand: receipt(1), warranty(2), whatsapp(3)
+    c = ac_content()
+    c.facts = [P("צילום המסך מסומן **נספח 3**.", "contacts[1]"), P("הקבלה מסומנת **נספח 1**.", "purchase_date")]
+    c.settlement_attempts = [P("תעודת האחריות **נספח 2**, וגם שוב **נספח 3**.", "contacts[0]")]
+    c = renumber_annexes(s, c)
+    assert c.facts[0].text.endswith("**נספח 1**.") and c.facts[1].text.endswith("**נספח 2**.")
+    assert "**נספח 3**, וגם שוב **נספח 1**" in c.settlement_attempts[0].text
+    md = render(s, c).claim_md
+    assert "| 1 | צילום מסך וואטסאפ |" in md and "| 2 | קבלה על רכישת המזגן |" in md and "| 3 | תעודת אחריות |" in md

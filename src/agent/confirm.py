@@ -4,6 +4,8 @@ what is in the State, nothing more and nothing less."""
 
 from __future__ import annotations
 
+import re
+
 from . import knowledge, rules
 from .state import ClaimState, FieldStatus
 
@@ -33,18 +35,20 @@ def build_summary(state: ClaimState) -> str:
                  f"דוא\"ל: {_val(state, 'plaintiff_email')}")
     lines.append(f"הנתבע/ת: {_val(state, 'defendant_name')} (שם רשמי: {_val(state, 'defendant_legal_name')}, "
                  f"ח.פ./ע.מ.: {_val(state, 'defendant_id_number')})")
-    lines.append(f"   כתובת: {_val(state, 'defendant_address')}")
+    lines.append(f"   כתובת: {_val(state, 'defendant_address')}"
+                 + (f" | טלפון: {state.value('defendant_phone')}" if state.value('defendant_phone') else ""))
     lines.append("")
 
     # Playbook-specific transaction/incident details
     shown = {"plaintiff_full_name", "plaintiff_id_number", "plaintiff_address", "plaintiff_phone",
              "plaintiff_email", "plaintiff_gender", "defendant_name", "defendant_legal_name",
-             "defendant_id_number", "defendant_address", "contacts", "damages", "evidence"}
+             "defendant_id_number", "defendant_address", "defendant_phone", "contacts", "damages", "evidence"}
     lines.append("פרטי המקרה:")
-    for spec in pb.fields:
-        if spec.key in shown:
+    for spec in state.all_specs():
+        if spec.key in shown or (not spec.ask and state.field(spec.key).status != FieldStatus.PROVIDED):
             continue
-        lines.append(f"   • {spec.label_he}: {_val(state, spec.key)}")
+        label = re.sub(r"התובע(?!ת)", plaintiff_title, spec.label_he)
+        lines.append(f"   • {label}: {_val(state, spec.key)}")
     lines.append("")
 
     if state.events:

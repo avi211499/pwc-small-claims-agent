@@ -35,7 +35,7 @@ def retire_exhausted_fields(state: ClaimState) -> list[str]:
     """Fields asked max_asks times and still unanswered become UNKNOWN (placeholder),
     so the agent never loops on the same question."""
     retired = []
-    for spec in state.playbook.fields:
+    for spec in state.all_specs():
         fv = state.field(spec.key)
         if fv.status == FieldStatus.MISSING and fv.asked_count >= spec.max_asks:
             fv.status = FieldStatus.UNKNOWN

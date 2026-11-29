@@ -33,7 +33,7 @@ class Conflict(BaseModel):
 
 class ExtractionResult(BaseModel):
     claim_type: Literal["defective_product", "service_provider", "rental_deposit",
-                        "flight", "other", "out_of_scope"] | None
+                        "flight", "car_damage", "other", "out_of_scope"] | None
     out_of_scope_reason: str | None
     plaintiff_is_company: bool
     field_updates: list[FieldUpdate]
@@ -76,10 +76,15 @@ class Extractor:
             + ("\n".join(f"- {q}" for q in last_questions) if last_questions else "- (תחילת שיחה)")
             + f"\n\nההודעה האחרונה של המשתמש:\n<user_message>\n{user_message}\n</user_message>"
         )
+        extra = {f.key: f.hint_he for f in state.extra_specs}       # added by the Gap Finder
+        if extra:
+            user += "\n\nשדות נוספים שנוספו למקרה הזה (מותר להשתמש במפתחות האלה ב-field_updates):\n" + \
+                "\n".join(f"- {k}: {q}" for k, q in extra.items())
         result = self.llm.parse(system=self.system, user=user, output_model=ExtractionResult,
                                 effort="low", purpose="extract")
         # Never trust keys blindly: drop anything outside the catalog.
-        result.field_updates = [u for u in result.field_updates if u.key in self.valid_keys]
+        valid = self.valid_keys | set(extra)
+        result.field_updates = [u for u in result.field_updates if u.key in valid]
         return result
 
 

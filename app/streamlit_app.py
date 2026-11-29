@@ -124,7 +124,8 @@ def render_state_panel(session: Session, llm) -> None:
     st.caption(f"סוג תביעה: **{pb.title_he if state.claim_type else 'טרם זוהה'}**")
 
     for group in knowledge.group_order():
-        specs = [f for f in pb.fields if f.group == group]
+        specs = [f for f in state.all_specs() if f.group == group
+                 and (f.ask or state.field(f.key).status == FieldStatus.PROVIDED)]
         if not specs:
             continue
         lines = []
@@ -142,7 +143,7 @@ def render_state_panel(session: Session, llm) -> None:
                          + (f": <b>{shown}</b>" if shown else "")
                          + (" 🔴" if f.priority == "critical" and fv.status == FieldStatus.MISSING else "")
                          + f"<small>{asked}</small>")
-        with st.expander(knowledge.group_title(group), expanded=(group != "personal")):
+        with st.expander(knowledge.group_title(group, pb), expanded=(group != "personal")):
             st.markdown('<div class="field-row">' + "<br>".join(lines) + "</div>", unsafe_allow_html=True)
 
     if state.damages:

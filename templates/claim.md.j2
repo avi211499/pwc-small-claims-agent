@@ -14,7 +14,7 @@
 |---|---|
 | **{{ t.plaintiff }}:** | {{ plaintiff.name }}, ת"ז {{ plaintiff.id }}<br>{{ plaintiff.address }}<br>טל': {{ plaintiff.phone }}, דוא"ל: {{ plaintiff.email }} |
 | | **– נגד –** |
-| **{{ t.defendant }}:** | {{ defendant.name }}{% if defendant.show_id %}, {{ defendant.id_label }} {{ defendant.id }}{% endif %}<br>{{ defendant.address }} |
+| **{{ t.defendant }}:** | {{ defendant.name }}{% if defendant.show_id %}, {{ defendant.id_label }} {{ defendant.id }}{% endif %}<br>{{ defendant.address }}{% if defendant.phone %}<br>טל': {{ defendant.phone }}{% endif %} |
 
 ## כתב תביעה
 

@@ -20,7 +20,7 @@ KNOWLEDGE_DIR = Path(__file__).resolve().parents[2] / "knowledge"
 Priority = Literal["critical", "important", "optional"]
 PRIORITY_RANK: dict[str, int] = {"critical": 0, "important": 1, "optional": 2}
 
-CLAIM_TYPES = ["defective_product", "service_provider", "rental_deposit", "flight", "other"]
+CLAIM_TYPES = ["defective_product", "service_provider", "rental_deposit", "flight", "car_damage", "other"]
 
 
 class FieldSpec(BaseModel):
@@ -33,6 +33,7 @@ class FieldSpec(BaseModel):
     where_to_find_he: str | None = None
     kind: Literal["value", "list"] = "value"
     allowed_values: list[str] | None = None
+    ask: bool = True          # False = passive: stored if the user mentions it, never asked
 
     @property
     def max_asks(self) -> int:
@@ -70,6 +71,7 @@ class Playbook(BaseModel):
     fields: list[FieldSpec]          # common + extra, with overrides applied
     legal_source_ids: list[str]
     damage_hints_he: list[str]
+    group_titles_he: dict[str, str] = {}
 
     def field(self, key: str) -> FieldSpec | None:
         return next((f for f in self.fields if f.key == key), None)
@@ -100,7 +102,9 @@ def group_order() -> list[str]:
     return list(_common()["group_order"])
 
 
-def group_title(group: str) -> str:
+def group_title(group: str, pb: "Playbook | None" = None) -> str:
+    if pb and group in pb.group_titles_he:
+        return pb.group_titles_he[group]
     return _common()["group_titles_he"].get(group, group)
 
 
@@ -125,6 +129,7 @@ def playbook(claim_type: str | None) -> Playbook:
         fields=fields,
         legal_source_ids=raw.get("legal_sources") or [],
         damage_hints_he=raw.get("damage_hints_he") or [],
+        group_titles_he=raw.get("group_titles_he") or {},
     )
 
 

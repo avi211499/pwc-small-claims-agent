@@ -1,0 +1,67 @@
+id: car_damage
+title_he: "נזק לרכב בתאונה (נזק רכוש בלבד)"
+summary_line_hint_he: "תביעה כספית בגין נזק שנגרם לרכב התובע בתאונת דרכים"
+group_titles_he:
+  transaction: "פרטי התאונה"
+  incident: "הנזק לרכב"
+extra_fields:
+  - key: accident_location
+    label_he: "מקום התאונה"
+    group: transaction
+    priority: important
+    hint_he: "איפה קרתה התאונה (רחוב / צומת / חניון, עיר)?"
+    why_he: "קובע גם לאיזה בית משפט אפשר להגיש"
+  - key: defendant_vehicle
+    label_he: "רכב הנתבע (מספר רישוי)"
+    group: defendant
+    priority: important
+    hint_he: "מה מספר הרכב של הנתבע?"
+  - key: defendant_insurer
+    label_he: "חברת הביטוח של הנתבע"
+    group: defendant
+    priority: optional
+    hint_he: "ידוע לך באיזו חברה הרכב שלו מבוטח (לרוב נמסר בהחלפת פרטים)?"
+  - key: plaintiff_vehicle
+    label_he: "רכב התובע"
+    group: incident
+    priority: important
+    hint_he: "איזה רכב שלך נפגע (סוג ומספר רישוי)?"
+  - key: damaged_parts
+    label_he: "מה נפגע ברכב"
+    group: incident
+    priority: critical
+    hint_he: "מה בדיוק נפגע ברכב (פגוש, דלת, פנס...)?"
+  - key: damage_basis
+    label_he: "בסיס סכום הנזק"
+    group: damages
+    priority: critical
+    hint_he: "על מה מבוסס סכום הנזק: חוות דעת שמאי, הצעת מחיר ממוסך, או חשבונית על תיקון שכבר בוצע?"
+    why_he: "בית המשפט צריך מסמך שמראה כמה עולה התיקון"
+  - key: insurance_claim
+    label_he: "תביעה מול הביטוח שלך"
+    group: damages
+    priority: important
+    hint_he: "תיקנת דרך הביטוח שלך? אם כן, כמה השתתפות עצמית שילמת?"
+    why_he: "אם הביטוח שילם, תובעים רק את מה שלא כוסה (השתתפות עצמית, ירידת ערך), בלי כפל"
+overrides:
+  incident_summary:
+    group: transaction
+    label_he: "איך קרתה התאונה"
+    hint_he: "איך בדיוק קרתה התאונה, ולמה לדעתך האחריות של הנתבע (למשל פגע בך מאחור, לא נתן זכות קדימה)?"
+  incident_date:
+    group: transaction
+    label_he: "תאריך התאונה"
+    hint_he: "באיזה תאריך הייתה התאונה?"
+  defendant_name:
+    label_he: "שם הנהג / בעל הרכב"
+    hint_he: "מה שם הנהג שפגע בך (מהחלפת הפרטים)?"
+  defendant_address:
+    label_he: "כתובת הנתבע"
+    hint_he: "מה הכתובת של הנתבע (אם נמסרה בהחלפת פרטים)?"
+  defendant_legal_name:
+    priority: optional
+    hint_he: "האם הרכב שייך לחברה (רכב חברה / ליסינג)? אם כן, מה שם החברה?"
+  evidence:
+    hint_he: "אילו ראיות יש לך: תמונות מהתאונה, החלפת פרטים, הצעת מחיר / שמאות / חשבונית, עדים, אישור משטרה?"
+legal_sources: [torts_negligence, contracts_general_s39]
+damage_hints_he: ["עלות התיקון (לפי שמאות / הצעת מחיר / חשבונית)", "השתתפות עצמית", "ירידת ערך", "שכר שמאי", "הוצאות (רכב חלופי, גרירה)", "עוגמת נפש"]

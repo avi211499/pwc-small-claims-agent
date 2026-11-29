@@ -15,8 +15,9 @@ from dataclasses import dataclass, field
 
 from . import planner, qa, rules
 from .confirm import build_summary
-from .drafter import DraftContent, Drafter
+from .drafter import DraftContent, Drafter, renumber_annexes
 from .extractor import Extractor, apply_extraction
+from .gap_finder import GapFinder
 from .interviewer import Interviewer
 from .judge import Judge
 from .llm import LLM
@@ -64,6 +65,7 @@ class Orchestrator:
         self.interviewer = Interviewer(llm)
         self.drafter = Drafter(llm)
         self.judge = Judge(llm)
+        self.gap_finder = GapFinder(llm)
 
     def draft(self, session: Session) -> RenderedDraft:
         """Phase DRAFT -> DONE. Only runs after the user approved the facts.
@@ -76,7 +78,7 @@ class Orchestrator:
         if state.phase != Phase.DRAFT:
             raise RuntimeError(f"draft() called in phase {state.phase}; facts must be confirmed first")
 
-        content = self.drafter.draft(state)
+        content = renumber_annexes(state, self.drafter.draft(state))
         history: list[qa.QARound] = []
         for rnd in range(MAX_REVISIONS + 1):
             rendered = render(state, content)
@@ -95,7 +97,7 @@ class Orchestrator:
                 judge_failing=[s.criterion for s in report.failing()] if report else []))
             if not problems or rnd == MAX_REVISIONS:
                 break
-            content = self.drafter.revise(state, content, problems)
+            content = renumber_annexes(state, self.drafter.revise(state, content, problems))
 
         session.qa = qa.QAReport(revisions=len(history) - 1, history=history,
                                  final_issues=issues, judge=report)
@@ -144,6 +146,14 @@ class Orchestrator:
                     phase=state.phase, change_notes=notes))
             if state.missing_fields(("critical",)):
                 state.phase = Phase.INTERVIEW      # a correction opened a new gap
+            elif not notes and extraction.user_intent in ("correct", "provide_info"):
+                # Nothing in the State changed: say so honestly instead of "updated" (found by the
+                # simulated user: it asked 4 times to add a detail that had no field)
+                return self._reply(session, TurnResult(
+                    reply=("לא הצלחתי לשייך את התיקון הזה לאחד הפרטים בסיכום, ולכן לא שיניתי דבר. "
+                           "אפשר לנסח אותו אחרת, או להוסיף אותו ידנית בקובץ ה-Word אחרי הניסוח. "
+                           "אם שאר הפרטים נכונים, אפשר לאשר (\"מאשר/ת\")."),
+                    phase=state.phase, change_notes=notes))
             else:
                 prefix = ("\n".join(notices) + "\n\n") if notices else ""
                 return self._reply(session, TurnResult(reply=prefix + "עדכנתי. " + build_summary(state),
@@ -152,6 +162,13 @@ class Orchestrator:
 
         # (c) plan
         planner.retire_exhausted_fields(state)
+        if not rules.is_blocked(flags) and not state.gap_check_done and not self._story_open(state):
+            # Static interview done -> one bounded, case-specific completeness check
+            state.gap_check_done = True
+            added = self.gap_finder.find(state)
+            state.extra_specs.extend(added)
+            if added:
+                notes.append(f"gap finder added: {[f.key for f in added]}")
         questions: list[planner.PlannedQuestion] = []
         if not rules.is_blocked(flags):
             budget = planner.MAX_QUESTIONS - min(len(extraction.conflicts), planner.MAX_QUESTIONS)
@@ -182,6 +199,12 @@ class Orchestrator:
                                                change_notes=notes, new_flags=[f.code for f in new_flags]))
 
     @staticmethod
+    def _story_open(state: ClaimState) -> bool:
+        """Are there still non-personal fields the Planner may ask about?"""
+        return any(f.group != planner.PERSONAL_GROUP and state.field(f.key).asked_count < f.max_asks
+                   for f in state.missing_fields())
+
+    @staticmethod
     def _apply_implicit_skips(session: Session, extraction) -> list[str]:
         """The user answered SOME of last turn's questions and ignored others -> the ignored
         ones were skipped on purpose (the agent tells users they may skip). Mark them UNKNOWN
@@ -199,7 +222,7 @@ class Orchestrator:
             return []
         notes = []
         for key in asked:
-            spec = state.playbook.field(key)
+            spec = state.spec(key)
             fv = state.field(key)
             if key in answered or spec is None or fv.status != FieldStatus.MISSING:
                 continue

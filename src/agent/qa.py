@@ -150,8 +150,11 @@ def _allowed_laws(state: ClaimState) -> dict[str, set[str]]:
     for src in allowed_sources(state):
         cite = _norm(src.cite_he)
         name = _law_name(cite)
+        short = re.sub(r"\s*\[[^\]]+\]\s*$", "", name)      # "פקודת הנזיקין [נוסח חדש]" -> also "פקודת הנזיקין"
         m = re.match(r"(?:סעיף|סעיפים)\s+(\d+[א-ת]?)(?:\s*[-–]\s*(\d+[א-ת]?))?", cite)
         secs = laws.setdefault(name, set())
+        if short != name:
+            secs = laws.setdefault(short, secs)
         if m:
             a, b = m.group(1), m.group(2)
             if b and a.isdigit() and b.isdigit():

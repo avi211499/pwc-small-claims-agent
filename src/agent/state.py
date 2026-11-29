@@ -84,6 +84,9 @@ class ClaimState(BaseModel):
     phase: Phase = Phase.INTERVIEW
     ceiling_waived: bool = False   # user chose to waive the amount above the ceiling
     plaintiff_is_company: bool = False
+    extra_specs: list[knowledge.FieldSpec] = Field(default_factory=list)   # added by the Gap Finder
+    gap_check_done: bool = False
+    annex_order: list[int] = Field(default_factory=list)   # evidence indices, in order of first mention
     turns: int = 0
     questions_per_turn: list[int] = Field(default_factory=list)
 
@@ -118,6 +121,13 @@ class ClaimState(BaseModel):
     def playbook(self) -> knowledge.Playbook:
         return knowledge.playbook(self.claim_type)
 
+    def all_specs(self) -> list[knowledge.FieldSpec]:
+        """Playbook fields + case-specific fields added by the Gap Finder."""
+        return self.playbook.fields + self.extra_specs
+
+    def spec(self, key: str) -> knowledge.FieldSpec | None:
+        return next((f for f in self.all_specs() if f.key == key), None)
+
     def total_claimed(self) -> float:
         return round(sum(d.amount_ils for d in self.damages), 2)
 
@@ -132,8 +142,8 @@ class ClaimState(BaseModel):
 
     def missing_fields(self, priorities: tuple[str, ...] = ("critical", "important", "optional")
                        ) -> list[knowledge.FieldSpec]:
-        return [f for f in self.playbook.fields
-                if f.priority in priorities and self.field(f.key).status == FieldStatus.MISSING]
+        return [f for f in self.all_specs()
+                if f.ask and f.priority in priorities and self.field(f.key).status == FieldStatus.MISSING]
 
     def is_ready_for_confirmation(self) -> bool:
         """All fields are resolved, or were asked the maximum number of times."""

@@ -21,9 +21,10 @@ import pytest
 
 from agent.drafter import DraftContent
 from agent.judge import JudgeReport
+from agent.gap_finder import GapResult
 
 
-@pytest.mark.parametrize("model", [ExtractionResult, DraftContent, JudgeReport])
+@pytest.mark.parametrize("model", [ExtractionResult, DraftContent, JudgeReport, GapResult])
 def test_structured_output_schemas_are_closed(model):
     fmt = to_json_output_format(model)
     objects = list(_objects(fmt["schema"]))

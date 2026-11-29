@@ -41,7 +41,11 @@ def suggest_court_city(state: ClaimState) -> str | None:
     addr = state.value("defendant_address")
     if not addr:
         return None
-    return addr.split(",")[-1].strip() or None
+    # ignore parts that are phones / numbers / labels (users sometimes add "טלפון 054-...")
+    parts = [p.strip() for p in re.split(r"[,;\n]", addr) if p.strip()]
+    parts = [p for p in parts if not re.search(r"\d{2,}[-\s]?\d{3,}|טל|טלפון|נייד|@", p)]
+    city = next((p for p in reversed(parts) if not re.fullmatch(r"[\d\s/-]+", p)), None)
+    return re.sub(r"^(?:רח'|רחוב)\s+", "", city) if city else None
 
 
 def evaluate(state: ClaimState, today: date | None = None) -> list[Flag]:

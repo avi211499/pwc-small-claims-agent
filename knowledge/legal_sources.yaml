@@ -84,3 +84,11 @@
   url: null
   verified: false
   verified_by: null
+
+- id: torts_negligence
+  cite_he: "סעיפים 35-36 לפקודת הנזיקין [נוסח חדש]"
+  summary_he: "עוולת הרשלנות: מי שלא נהג בזהירות שאדם סביר היה נוהג בה, וגרם בכך נזק למי שהיה חב כלפיו חובת זהירות, אחראי לנזק."
+  use_when: "נזק לרכוש שנגרם בהתנהגות רשלנית, למשל נהיגה רשלנית שגרמה לתאונה"
+  url: null
+  verified: false
+  verified_by: null

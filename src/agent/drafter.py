@@ -11,6 +11,7 @@ Structure vs. content:
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from datetime import date
 
@@ -76,10 +77,49 @@ def titles(state: ClaimState) -> Titles:
     )
 
 
+def _in_hand(state: ClaimState) -> list[int]:
+    return [i for i, e in enumerate(state.evidence) if e.exists]
+
+
 def annexes(state: ClaimState) -> list[dict]:
-    """Annex numbering is decided in code: evidence the plaintiff actually has, in order."""
-    return [{"n": i, "label": ev.label}
-            for i, ev in enumerate([e for e in state.evidence if e.exists], start=1)]
+    """Annex numbering is decided in code: evidence the plaintiff actually has. After drafting,
+    renumber_annexes() reorders them by first mention in the text (a judge reads 1, 2, 3...)."""
+    held = _in_hand(state)
+    order = [i for i in state.annex_order if i in held] + [i for i in held if i not in state.annex_order]
+    return [{"n": n, "label": state.evidence[i].label} for n, i in enumerate(order, start=1)]
+
+
+_ANNEX_REF = re.compile(r"נספח(\s+)(\d+)")
+NARRATIVE_ORDER = ("parties", "facts", "settlement_attempts", "legal_grounds", "damages_explanation")
+
+
+def renumber_annexes(state: ClaimState, content: "DraftContent") -> "DraftContent":
+    """Renumber 'נספח N' so annexes are numbered in order of first appearance in the text.
+    Deterministic post-processing: one pass, old->new mapping, so numbers can't collide."""
+    current = [a["n"] for a in annexes(state)]                 # current numbering 1..k
+    held_order = [i for i in state.annex_order if i in _in_hand(state)] + \
+        [i for i in _in_hand(state) if i not in state.annex_order]
+    first_seen: list[int] = []
+    for section in NARRATIVE_ORDER:
+        for p in getattr(content, section):
+            for _, n in _ANNEX_REF.findall(p.text):
+                n = int(n)
+                if n in current and n not in first_seen:
+                    first_seen.append(n)
+    new_order_numbers = first_seen + [n for n in current if n not in first_seen]
+    mapping = {old: new for new, old in enumerate(new_order_numbers, start=1)}
+    if all(k == v for k, v in mapping.items()):
+        state.annex_order = held_order
+        return content
+
+    def fix(text: str) -> str:
+        return _ANNEX_REF.sub(lambda m: f"נספח{m.group(1)}{mapping.get(int(m.group(2)), int(m.group(2)))}", text)
+
+    for section in NARRATIVE_ORDER:
+        for p in getattr(content, section):
+            p.text = fix(p.text)
+    state.annex_order = [held_order[old - 1] for old in new_order_numbers]
+    return content
 
 
 def allowed_sources(state: ClaimState) -> list[knowledge.LegalSource]:
@@ -92,10 +132,12 @@ def allowed_sources(state: ClaimState) -> list[knowledge.LegalSource]:
 def facts_payload(state: ClaimState) -> dict:
     """The confirmed facts, keyed so paragraphs can cite them."""
     facts: dict[str, object] = {}
-    for spec in state.playbook.fields:
+    for spec in state.all_specs():
         if spec.kind == "list":
             continue
         fv = state.field(spec.key)
+        if not spec.ask and fv.status != FieldStatus.PROVIDED:
+            continue                      # passive field the user never mentioned
         if fv.status == FieldStatus.PROVIDED:
             facts[spec.key] = {"label": spec.label_he, "value": fv.value}
         elif fv.status in (FieldStatus.UNKNOWN, FieldStatus.MISSING):

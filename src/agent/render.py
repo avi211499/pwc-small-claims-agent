@@ -96,6 +96,7 @@ def _context(state: ClaimState, content: DraftContent) -> dict:
             # "not relevant" (e.g. a private person, user said skip): don't print an ID placeholder
             "show_id": state.field("defendant_id_number").status != FieldStatus.NOT_APPLICABLE,
             "address": _v(state, "defendant_address", "כתובת הנתבע"),
+            "phone": state.value("defendant_phone"),
         },
         content=content,
         amount_str=money(amount),

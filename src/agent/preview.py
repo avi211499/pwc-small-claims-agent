@@ -12,6 +12,7 @@ import json
 
 from .drafter import DraftContent, LegalGround, Paragraph
 from .extractor import ExtractionResult, FieldUpdate
+from .gap_finder import GapResult
 from .judge import CriterionScore, JudgeReport
 from .llm import UsageTracker
 from .state import Contact, DamageItem, EvidenceItem, Event
@@ -130,6 +131,8 @@ class PreviewLLM:
             return SCRIPT_EXTRACTIONS[idx].model_copy(deep=True)
         if output_model is DraftContent:
             return SCRIPT_DRAFT.model_copy(deep=True)
+        if output_model is GapResult:
+            return GapResult(questions=[])          # the scripted case is already complete
         if output_model is JudgeReport:
             return SCRIPT_JUDGE.model_copy(deep=True)
         raise ValueError(f"preview mode has no script for {output_model.__name__}")
