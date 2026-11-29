@@ -40,6 +40,7 @@ src/agent/
   render.py           תבנית: צדדים, סכומים, נספחים, סמכות (מה-State, לא מה-LLM)
   qa.py               בדיקות בקוד: סכומים, נספחים, חקיקה, תאריכים, מגדר, עקיבות
   judge.py            שופט LLM: רובריקה של 5 קריטריונים, ממצאים עם ציטוט
+  export.py           Markdown → DOCX / PDF עם RTL (סדר אלמנטים לפי הסכמה של Word)
   orchestrator.py     state machine שמחבר הכל + לולאת QA
   llm.py              עטיפת API: לוגים, עלויות, מיסוך PII, fallback
 tests/                pytest עם FakeLLM
@@ -49,6 +50,6 @@ tests/                pytest עם FakeLLM
 - [x] שלבים 0–6: אפיון, ידע, State, ראיון, כללים, שער אישור
 - [x] שלב 7: ניסוח (Drafter + תבניות Jinja2 + דף הנחיות הגשה)
 - [x] שלב 8: QA: בדיקות דטרמיניסטיות V1–V9 + שופט LLM עם רובריקה + לולאת תיקון (עד 2 סבבים)
-- [ ] שלב 9: ייצוא DOCX / PDF
+- [x] שלב 9: ייצוא DOCX (לעריכה, RTL מלא) + PDF (fpdf2 + HarfBuzz, בלי תלויות מערכת)
 - [ ] שלב 10: Streamlit
 - [ ] שלבים 11–12: מקרי קצה + evals עם משתמש מדומה

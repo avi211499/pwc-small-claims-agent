@@ -69,8 +69,10 @@ def main() -> None:
                 print(f"🔍 בקרת איכות: {rounds} | {'✅ עבר' if rep.passed else '⚠️ יש הערות בדף ההנחיות'}")
             if draft.placeholders:
                 print("📝 להשלמה: " + "; ".join(draft.placeholders))
-            print(f"📄 כתב התביעה: {paths['claim_md']}")
-            print(f"📋 דף הנחיות:  {paths['guide_md']}")
+            print(f"📄 כתב התביעה (Word, לעריכה): {paths['claim_docx']}")
+            if "claim_pdf" in paths:
+                print(f"📄 כתב התביעה (PDF):          {paths['claim_pdf']}")
+            print(f"📋 דף הנחיות (Word):          {paths['guide_docx']}")
             break
     print(f"💰 עלות כוללת: ${llm.usage.total_cost:.4f}")
     sys.exit(0)

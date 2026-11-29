@@ -149,4 +149,12 @@ def save(rendered: RenderedDraft, state: ClaimState, out_dir: Path = OUTPUTS_DIR
     paths["claim_md"].write_text(rendered.claim_md, encoding="utf-8")
     paths["guide_md"].write_text(rendered.guide_md, encoding="utf-8")
     paths["state_json"].write_text(state.model_dump_json(indent=1), encoding="utf-8")
+
+    from .export import to_docx, to_pdf
+    paths["claim_docx"] = to_docx(rendered.claim_md, out_dir / f"{base}-כתב-תביעה.docx")
+    paths["guide_docx"] = to_docx(rendered.guide_md, out_dir / f"{base}-הנחיות-הגשה.docx")
+    try:
+        paths["claim_pdf"] = to_pdf(rendered.claim_md, out_dir / f"{base}-כתב-תביעה.pdf")
+    except FileNotFoundError as exc:      # no Hebrew TTF on this machine: DOCX is the main deliverable
+        print(f"⚠️  PDF skipped: {exc}")
     return paths
