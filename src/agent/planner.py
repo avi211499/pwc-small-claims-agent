@@ -74,7 +74,9 @@ def plan_next_questions(state: ClaimState, max_questions: int = MAX_QUESTIONS) -
     if len(chosen) < max_questions:
         # Spill over into the *next* topic, but only if that whole topic fits in this turn,
         # so a topic is never split across turns (no lonely leftover question later).
-        next_groups = [f.group for f in tier if f.group != first_group]
+        # (any topic still open counts, including one with only optional fields left,
+        #  otherwise such a topic would later be asked alone as a lonely question)
+        next_groups = sorted({f.group for f in story if f.group != first_group}, key=order.index)
         if next_groups:
             nxt = next_groups[0]
             whole_next = [f for f in story if f.group == nxt]

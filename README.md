@@ -20,6 +20,8 @@ uv sync
 cp .env.example .env        # ולהדביק את ANTHROPIC_API_KEY
 ```
 ```bash
+uv run streamlit run app/streamlit_app.py   # ממשק: http://localhost:8501
+                                            # תצוגה מקדימה בלי מפתח: http://localhost:8501/?preview=1
 uv run claims-cli           # שיחה בטרמינל. פקודות: /state  /cost  /quit
 uv run pytest               # בדיקות (לא צריך מפתח API)
 ```
@@ -43,7 +45,9 @@ src/agent/
   export.py           Markdown → DOCX / PDF עם RTL (סדר אלמנטים לפי הסכמה של Word)
   orchestrator.py     state machine שמחבר הכל + לולאת QA
   llm.py              עטיפת API: לוגים, עלויות, מיסוך PII, fallback
-tests/                pytest עם FakeLLM
+  preview.py          מצב תצוגה מקדימה: תשובות מודל מדומות (מסומן בבירור), גיבוי לדמו
+app/streamlit_app.py  ממשק המשתמש
+tests/                pytest עם FakeLLM + AppTest לממשק
 ```
 
 ## סטטוס
@@ -51,5 +55,5 @@ tests/                pytest עם FakeLLM
 - [x] שלב 7: ניסוח (Drafter + תבניות Jinja2 + דף הנחיות הגשה)
 - [x] שלב 8: QA: בדיקות דטרמיניסטיות V1–V9 + שופט LLM עם רובריקה + לולאת תיקון (עד 2 סבבים)
 - [x] שלב 9: ייצוא DOCX (לעריכה, RTL מלא) + PDF (fpdf2 + HarfBuzz, בלי תלויות מערכת)
-- [ ] שלב 10: Streamlit
+- [x] שלב 10: Streamlit: צ'אט RTL + פאנל "מה הסוכן יודע" חי + הורדות + מצב מפתח + מצב תצוגה מקדימה
 - [ ] שלבים 11–12: מקרי קצה + evals עם משתמש מדומה
