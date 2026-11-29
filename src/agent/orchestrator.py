@@ -13,11 +13,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from . import planner, rules
+from . import planner, qa, rules
 from .confirm import build_summary
 from .drafter import DraftContent, Drafter
 from .extractor import Extractor, apply_extraction
 from .interviewer import Interviewer
+from .judge import Judge
 from .llm import LLM
 from .render import RenderedDraft, render
 from .state import ClaimState, Phase
@@ -29,6 +30,8 @@ OPENING_MESSAGE = (
     "המידע שתמסור/י משמש רק להכנת המסמך.\n\n"
     "ספר/י לי במילים שלך: מה קרה, ואת מי את/ה רוצה לתבוע?"
 )
+
+MAX_REVISIONS = 2
 
 STOPPED_SUFFIX = "\n\nבמקרה כזה לא אוכל לנסח כתב תביעה לבית משפט לתביעות קטנות. אם תרצה/י לתאר מקרה אחר, אפשר להתחיל שיחה חדשה."
 
@@ -50,6 +53,7 @@ class Session:
     announced_flags: set[str] = field(default_factory=set)
     content: DraftContent | None = None
     draft: RenderedDraft | None = None
+    qa: qa.QAReport | None = None
 
 
 class Orchestrator:
@@ -58,14 +62,44 @@ class Orchestrator:
         self.extractor = Extractor(llm)
         self.interviewer = Interviewer(llm)
         self.drafter = Drafter(llm)
+        self.judge = Judge(llm)
 
     def draft(self, session: Session) -> RenderedDraft:
-        """Phase DRAFT -> DONE. Only runs after the user approved the facts."""
+        """Phase DRAFT -> DONE. Only runs after the user approved the facts.
+
+        Draft -> deterministic checks -> (only if they pass) LLM judge -> revise -> ...
+        at most MAX_REVISIONS revisions, to bound cost and avoid oscillation. Whatever
+        is still not fixed is shown to the user in the filing guide, never hidden.
+        """
         state = session.state
         if state.phase != Phase.DRAFT:
             raise RuntimeError(f"draft() called in phase {state.phase}; facts must be confirmed first")
-        session.content = self.drafter.draft(state)
-        session.draft = render(state, session.content)
+
+        content = self.drafter.draft(state)
+        history: list[qa.QARound] = []
+        for rnd in range(MAX_REVISIONS + 1):
+            rendered = render(state, content)
+            issues = qa.validate(state, content, rendered)
+            problems = [{"where": i.where, "problem": i.message_he} for i in qa.fixable(issues)]
+            report = None
+            if not qa.errors(issues):            # the judge is only worth paying for on a clean draft
+                report = self.judge.evaluate(state, rendered.claim_md)
+                problems += [{"where": f"judge:{s.criterion}", "problem": f.problem,
+                              "quote": f.quote, "suggestion": f.suggestion}
+                             for s in report.failing() for f in s.findings]
+            history.append(qa.QARound(
+                round=rnd, errors=len(qa.errors(issues)),
+                warnings=sum(i.severity == "warning" for i in issues),
+                judge_avg=report.average if report else None,
+                judge_failing=[s.criterion for s in report.failing()] if report else []))
+            if not problems or rnd == MAX_REVISIONS:
+                break
+            content = self.drafter.revise(state, content, problems)
+
+        session.qa = qa.QAReport(revisions=len(history) - 1, history=history,
+                                 final_issues=issues, judge=report)
+        session.content = content
+        session.draft = render(state, content, qa_notes=session.qa.notes_he())
         state.phase = Phase.DONE
         return session.draft
 

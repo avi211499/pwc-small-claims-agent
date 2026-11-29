@@ -38,7 +38,9 @@ src/agent/
   confirm.py          שער אישור אנושי לפני ניסוח
   drafter.py          LLM כותב רק את הנרטיב, כל פסקה עם source_fields
   render.py           תבנית: צדדים, סכומים, נספחים, סמכות (מה-State, לא מה-LLM)
-  orchestrator.py     state machine שמחבר הכל
+  qa.py               בדיקות בקוד: סכומים, נספחים, חקיקה, תאריכים, מגדר, עקיבות
+  judge.py            שופט LLM: רובריקה של 5 קריטריונים, ממצאים עם ציטוט
+  orchestrator.py     state machine שמחבר הכל + לולאת QA
   llm.py              עטיפת API: לוגים, עלויות, מיסוך PII, fallback
 tests/                pytest עם FakeLLM
 ```
@@ -46,7 +48,7 @@ tests/                pytest עם FakeLLM
 ## סטטוס
 - [x] שלבים 0–6: אפיון, ידע, State, ראיון, כללים, שער אישור
 - [x] שלב 7: ניסוח (Drafter + תבניות Jinja2 + דף הנחיות הגשה)
-- [ ] שלב 8: QA + לולאת תיקון
+- [x] שלב 8: QA: בדיקות דטרמיניסטיות V1–V9 + שופט LLM עם רובריקה + לולאת תיקון (עד 2 סבבים)
 - [ ] שלב 9: ייצוא DOCX / PDF
 - [ ] שלב 10: Streamlit
 - [ ] שלבים 11–12: מקרי קצה + evals עם משתמש מדומה

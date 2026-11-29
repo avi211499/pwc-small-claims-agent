@@ -137,6 +137,7 @@ def test_draft_requires_confirmation():
     with pytest.raises(RuntimeError):
         orch.draft(session)
     session.state.phase = Phase.DRAFT
-    orch.drafter.llm.extractions = [ac_content()]
+    from test_qa import clean_content, judge_report
+    orch.drafter.llm.extractions = [clean_content(), judge_report(5)]
     orch.draft(session)
     assert session.state.phase == Phase.DONE and session.draft is not None

@@ -48,6 +48,14 @@
 {% for f in flags %}
 - ⚠️ {{ f }}
 {% endfor %}
+{% if qa_notes %}
+
+## 🔍 הערות בקרת איכות
+בדיקת האיכות האוטומטית מצאה נקודות שכדאי לעבור עליהן:
+{% for q in qa_notes %}
+- [ ] {{ q }}
+{% endfor %}
+{% endif %}
 {% if unverified_sources %}
 
 ## ⚠️ הערת פיתוח

@@ -107,7 +107,7 @@ def _context(state: ClaimState, content: DraftContent) -> dict:
     )
 
 
-def render(state: ClaimState, content: DraftContent) -> RenderedDraft:
+def render(state: ClaimState, content: DraftContent, qa_notes: list[str] | None = None) -> RenderedDraft:
     cfg = knowledge.procedure_config()
     ctx = _context(state, content)
     claim_md = _env.get_template("claim.md.j2").render(**ctx)
@@ -130,6 +130,7 @@ def render(state: ClaimState, content: DraftContent) -> RenderedDraft:
         annexes=ctx["annexes"],
         flags=flags,
         unverified_sources=list(dict.fromkeys(unverified)),
+        qa_notes=qa_notes or [],
     )
     guide_md = re.sub(r"\n{3,}", "\n\n", guide_md)
     return RenderedDraft(claim_md=claim_md, guide_md=guide_md, placeholders=placeholders,

@@ -115,10 +115,12 @@ class Drafter:
     def __init__(self, llm: LLM):
         self.llm = llm
         self.system = load_prompt("drafter")
+        self.revise_system = self.system + load_prompt("reviser")   # same iron rules + revision task
 
-    def draft(self, state: ClaimState, today: date | None = None) -> DraftContent:
+    @staticmethod
+    def _payload(state: ClaimState, today: date | None) -> dict:
         today = today or date.today()
-        payload = {
+        return {
             "CLAIM_TYPE": state.playbook.title_he,
             "SUMMARY_HINT": state.playbook.summary_line_hint_he,
             "FACTS": facts_payload(state),
@@ -128,10 +130,28 @@ class Drafter:
                               for s in allowed_sources(state)],
             "TODAY": today.strftime("%d.%m.%Y"),
         }
-        content = self.llm.parse(system=self.system,
-                                 user=json.dumps(payload, ensure_ascii=False, indent=1),
-                                 output_model=DraftContent, effort="high", purpose="draft")
+
+    @staticmethod
+    def _guard(state: ClaimState, content: DraftContent) -> DraftContent:
         # Hard guard (QA re-checks too): drop any legal ground outside the allowlist.
         allowed = {s.id for s in allowed_sources(state)}
         content.legal_grounds = [g for g in content.legal_grounds if g.source_id in allowed]
         return content
+
+    def draft(self, state: ClaimState, today: date | None = None) -> DraftContent:
+        payload = self._payload(state, today)
+        content = self.llm.parse(system=self.system,
+                                 user=json.dumps(payload, ensure_ascii=False, indent=1),
+                                 output_model=DraftContent, effort="high", purpose="draft")
+        return self._guard(state, content)
+
+    def revise(self, state: ClaimState, content: DraftContent, problems: list[dict],
+               today: date | None = None) -> DraftContent:
+        """Fix only the listed problems; everything else must come back unchanged."""
+        payload = self._payload(state, today)
+        payload["CURRENT_DRAFT"] = content.model_dump()
+        payload["PROBLEMS"] = problems
+        revised = self.llm.parse(system=self.revise_system,
+                                 user=json.dumps(payload, ensure_ascii=False, indent=1),
+                                 output_model=DraftContent, effort="high", purpose="revise")
+        return self._guard(state, revised)

@@ -61,6 +61,12 @@ def main() -> None:
             paths = save(draft, session.state)
             print(draft.claim_md)
             print("\n" + "─" * 60)
+            rep = session.qa
+            if rep:
+                rounds = " → ".join(
+                    f"סבב {h.round}: {h.errors} שגיאות" + (f", שופט {h.judge_avg}" if h.judge_avg is not None else "")
+                    for h in rep.history)
+                print(f"🔍 בקרת איכות: {rounds} | {'✅ עבר' if rep.passed else '⚠️ יש הערות בדף ההנחיות'}")
             if draft.placeholders:
                 print("📝 להשלמה: " + "; ".join(draft.placeholders))
             print(f"📄 כתב התביעה: {paths['claim_md']}")

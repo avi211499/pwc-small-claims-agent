@@ -20,9 +20,10 @@ def _objects(node, path="$"):
 import pytest
 
 from agent.drafter import DraftContent
+from agent.judge import JudgeReport
 
 
-@pytest.mark.parametrize("model", [ExtractionResult, DraftContent])
+@pytest.mark.parametrize("model", [ExtractionResult, DraftContent, JudgeReport])
 def test_structured_output_schemas_are_closed(model):
     fmt = to_json_output_format(model)
     objects = list(_objects(fmt["schema"]))
