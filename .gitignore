@@ -3,7 +3,8 @@ __pycache__/
 *.pyc
 .venv/
 .DS_Store
-outputs/*.docx
-outputs/*.pdf
+# outputs hold personal data -> never committed (curated examples go to examples/)
+outputs/*
+!outputs/.gitkeep
 evals/results/raw/
 logs/

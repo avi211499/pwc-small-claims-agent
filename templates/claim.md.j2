@@ -1,0 +1,79 @@
+{#- Statement of claim – Israeli small claims court.
+    Structure is fixed here (a lawyer can edit this file without touching code).
+    Narrative paragraphs come from the Drafter; everything else from the State. -#}
+{%- set n = namespace(i=0) -%}
+{%- macro para(text) -%}
+{%- set n.i = n.i + 1 -%}
+{{ n.i }}. {{ text }}
+{%- endmacro -%}
+# בבית משפט לתביעות קטנות ב{{ court_city }}
+
+**ת"ק ______________**
+
+| | |
+|---|---|
+| **{{ t.plaintiff }}:** | {{ plaintiff.name }}, ת"ז {{ plaintiff.id }}<br>{{ plaintiff.address }}<br>טל': {{ plaintiff.phone }}, דוא"ל: {{ plaintiff.email }} |
+| | **– נגד –** |
+| **{{ t.defendant }}:** | {{ defendant.name }}{% if defendant.show_id %}, {{ defendant.id_label }} {{ defendant.id }}{% endif %}<br>{{ defendant.address }} |
+
+## כתב תביעה
+
+**מהות התביעה:** {{ content.summary_line }}
+
+**סכום התביעה:** {{ amount_str }} ₪
+
+### א. הצדדים
+{% for p in content.parties %}
+{{ para(p.text) }}
+{% endfor %}
+
+### ב. רקע עובדתי
+{% for p in content.facts %}
+{{ para(p.text) }}
+{% endfor %}
+{% if content.settlement_attempts %}
+
+### ג. ניסיונות ליישוב המחלוקת
+{% for p in content.settlement_attempts %}
+{{ para(p.text) }}
+{% endfor %}
+{% endif %}
+
+### {{ letters.grounds }}. עילות התביעה
+{% for g in content.legal_grounds %}
+{{ para(g.text) }}
+{% endfor %}
+
+### {{ letters.relief }}. הנזק והסעד המבוקש
+{% for p in content.damages_explanation %}
+{{ para(p.text) }}
+{% endfor %}
+
+| רכיב | סכום |
+|---|---|
+{% for d in damages %}
+| {{ d.label }} | {{ d.amount }} ₪ |
+{% endfor %}
+{% if waived %}
+| ויתור על ההפרש מעל תקרת התביעות הקטנות | ({{ waived_amount }}) ₪ |
+{% endif %}
+| **סה"כ** | **{{ amount_str }} ₪** |
+
+{{ para("לאור כל האמור לעיל, מתבקש בית המשפט הנכבד לזמן את " ~ t.defendant ~ " לדין ולחייב" ~ t.defendant_obj ~ " לשלם ל" ~ t.plaintiff_short ~ " סך של " ~ amount_str ~ " ₪, בצירוף הפרשי הצמדה וריבית כחוק מיום הגשת התביעה ועד התשלום בפועל, וכן לחייב" ~ t.defendant_obj ~ " בהוצאות המשפט, לרבות האגרה.") }}
+
+### {{ letters.jurisdiction }}. סמכות מקומית
+{{ para(jurisdiction_text) }}
+{% if annexes %}
+
+### {{ letters.annexes }}. רשימת נספחים
+
+| נספח | תיאור |
+|---|---|
+{% for a in annexes %}
+| {{ a.n }} | {{ a.label }} |
+{% endfor %}
+{% endif %}
+
+&nbsp;
+
+תאריך: ______________ &nbsp;&nbsp;&nbsp;&nbsp; חתימת {{ t.plaintiff }}: ______________

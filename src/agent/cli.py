@@ -12,6 +12,7 @@ import sys
 from dotenv import load_dotenv
 
 from .orchestrator import OPENING_MESSAGE, Orchestrator, Session
+from .render import save
 from .state import FieldStatus, Phase
 
 
@@ -52,9 +53,18 @@ def main() -> None:
             continue
         result = orch.handle(session, msg)
         print(f"\n🤖 {result.reply}\n")
-        if result.phase in (Phase.DRAFT, Phase.STOPPED):
-            if result.phase == Phase.DRAFT:
-                print("ℹ️  (שלב הניסוח ייבנה בשלב 7)")
+        if result.phase == Phase.STOPPED:
+            break
+        if result.phase == Phase.DRAFT:
+            print("⏳ מנסח/ת את כתב התביעה...\n")
+            draft = orch.draft(session)
+            paths = save(draft, session.state)
+            print(draft.claim_md)
+            print("\n" + "─" * 60)
+            if draft.placeholders:
+                print("📝 להשלמה: " + "; ".join(draft.placeholders))
+            print(f"📄 כתב התביעה: {paths['claim_md']}")
+            print(f"📋 דף הנחיות:  {paths['guide_md']}")
             break
     print(f"💰 עלות כוללת: ${llm.usage.total_cost:.4f}")
     sys.exit(0)

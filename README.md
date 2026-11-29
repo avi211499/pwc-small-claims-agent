@@ -28,6 +28,7 @@ uv run pytest               # בדיקות (לא צריך מפתח API)
 ```
 knowledge/            ידע: שדות, playbooks לפי סוג תביעה, מאגר חקיקה סגור, כללי הליך
 prompts/              prompts כקבצים (גרסאות + diff)
+templates/            תבניות כתב התביעה ודף ההנחיות (משפטן יכול לערוך בלי קוד)
 src/agent/
   state.py            ClaimState: מקור האמת (כל ערך עם ציטוט מקור)
   extractor.py        LLM → JSON: מה המשתמש מסר
@@ -35,6 +36,8 @@ src/agent/
   planner.py          מה לשאול עכשיו (עד 3 שאלות, לפי נושא)
   interviewer.py      LLM: ניסוח טבעי של השאלות
   confirm.py          שער אישור אנושי לפני ניסוח
+  drafter.py          LLM כותב רק את הנרטיב, כל פסקה עם source_fields
+  render.py           תבנית: צדדים, סכומים, נספחים, סמכות (מה-State, לא מה-LLM)
   orchestrator.py     state machine שמחבר הכל
   llm.py              עטיפת API: לוגים, עלויות, מיסוך PII, fallback
 tests/                pytest עם FakeLLM
@@ -42,7 +45,7 @@ tests/                pytest עם FakeLLM
 
 ## סטטוס
 - [x] שלבים 0–6: אפיון, ידע, State, ראיון, כללים, שער אישור
-- [ ] שלב 7: ניסוח (Drafter)
+- [x] שלב 7: ניסוח (Drafter + תבניות Jinja2 + דף הנחיות הגשה)
 - [ ] שלב 8: QA + לולאת תיקון
 - [ ] שלב 9: ייצוא DOCX / PDF
 - [ ] שלב 10: Streamlit

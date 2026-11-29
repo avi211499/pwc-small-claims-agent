@@ -17,8 +17,14 @@ def _objects(node, path="$"):
             yield from _objects(v, f"{path}[{i}]")
 
 
-def test_extraction_schema_is_closed():
-    fmt = to_json_output_format(ExtractionResult)
+import pytest
+
+from agent.drafter import DraftContent
+
+
+@pytest.mark.parametrize("model", [ExtractionResult, DraftContent])
+def test_structured_output_schemas_are_closed(model):
+    fmt = to_json_output_format(model)
     objects = list(_objects(fmt["schema"]))
     assert objects, "schema has no objects?"
     for path, obj in objects:

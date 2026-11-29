@@ -15,9 +15,11 @@ from dataclasses import dataclass, field
 
 from . import planner, rules
 from .confirm import build_summary
+from .drafter import DraftContent, Drafter
 from .extractor import Extractor, apply_extraction
 from .interviewer import Interviewer
 from .llm import LLM
+from .render import RenderedDraft, render
 from .state import ClaimState, Phase
 
 OPENING_MESSAGE = (
@@ -46,6 +48,8 @@ class Session:
     history: list[tuple[str, str]] = field(default_factory=lambda: [("assistant", OPENING_MESSAGE)])
     last_questions: list[str] = field(default_factory=list)
     announced_flags: set[str] = field(default_factory=set)
+    content: DraftContent | None = None
+    draft: RenderedDraft | None = None
 
 
 class Orchestrator:
@@ -53,6 +57,17 @@ class Orchestrator:
         self.llm = llm
         self.extractor = Extractor(llm)
         self.interviewer = Interviewer(llm)
+        self.drafter = Drafter(llm)
+
+    def draft(self, session: Session) -> RenderedDraft:
+        """Phase DRAFT -> DONE. Only runs after the user approved the facts."""
+        state = session.state
+        if state.phase != Phase.DRAFT:
+            raise RuntimeError(f"draft() called in phase {state.phase}; facts must be confirmed first")
+        session.content = self.drafter.draft(state)
+        session.draft = render(state, session.content)
+        state.phase = Phase.DONE
+        return session.draft
 
     def handle(self, session: Session, user_message: str) -> TurnResult:
         state = session.state
