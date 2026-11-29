@@ -1,0 +1,86 @@
+# מאגר סגור של מקורות חקיקה.
+# הסוכן רשאי לאזכר בכתב התביעה *רק* מקורות מהרשימה הזו (נאכף בקוד, ב-qa.py).
+# אין פסיקה ב-MVP, כי זה הסיכון הגבוה ביותר להזיות.
+#
+# verified: true רק לאחר בדיקה ידנית מול נוסח רשמי (נבו / ויקיטקסט / רשומות).
+# עד אז הניסוח מותר רק כש-allow_unverified_legal_sources=true, ותצא אזהרה בפלט.
+
+- id: sale_law_s11
+  cite_he: 'סעיף 11 לחוק המכר, התשכ"ח-1968'
+  summary_he: "המוכר לא קיים את חיוביו אם מסר נכס שאינו תקין, אינו מתאים למטרה שלשמה נרכש, או שונה מהמוסכם (אי-התאמה)."
+  use_when: "מוצר פגום או שאינו תואם את המוסכם"
+  url: "https://he.wikisource.org/wiki/חוק_המכר"
+  verified: false
+  verified_by: null
+
+- id: sale_law_s14_15
+  cite_he: 'סעיפים 14-15 לחוק המכר, התשכ"ח-1968'
+  summary_he: "על הקונה להודיע למוכר על אי-התאמה מיד לאחר שגילה אותה. באי-התאמה נסתרת, הקונה רשאי להסתמך עליה אם הודיע מיד לאחר הגילוי."
+  use_when: "כדי להראות שהתובע הודיע לנתבע על הפגם סמוך לגילויו"
+  url: "https://he.wikisource.org/wiki/חוק_המכר"
+  verified: false
+  verified_by: null
+
+- id: contracts_remedies
+  cite_he: 'חוק החוזים (תרופות בשל הפרת חוזה), התשל"א-1970'
+  summary_he: "הנפגע מהפרת חוזה זכאי לאכיפה או לביטול החוזה, ובנוסף לפיצויים על הנזק שנגרם עקב ההפרה."
+  use_when: "כל הפרת הסכם: מכר, שירות, שכירות"
+  url: "https://he.wikisource.org/wiki/חוק_החוזים_(תרופות_בשל_הפרת_חוזה)"
+  verified: false
+  verified_by: null
+
+- id: contracts_remedies_s13
+  cite_he: 'סעיף 13 לחוק החוזים (תרופות בשל הפרת חוזה), התשל"א-1970'
+  summary_he: "בית המשפט רשאי לפסוק פיצויים גם על נזק שאינו נזק ממון (עוגמת נפש)."
+  use_when: "כאשר נתבע פיצוי על עוגמת נפש בגין הפרת חוזה"
+  url: "https://he.wikisource.org/wiki/חוק_החוזים_(תרופות_בשל_הפרת_חוזה)"
+  verified: false
+  verified_by: null
+
+- id: contracts_general_s39
+  cite_he: 'סעיף 39 לחוק החוזים (חלק כללי), התשל"ג-1973'
+  summary_he: "חובה לקיים חיוב הנובע מחוזה בדרך מקובלת ובתום לב."
+  use_when: "התנהלות שאינה בתום לב: התחמקות, אי-מענה, הבטחות שלא קוימו"
+  url: "https://he.wikisource.org/wiki/חוק_החוזים_(חלק_כללי)"
+  verified: false
+  verified_by: null
+
+- id: warranty_regs
+  cite_he: 'תקנות הגנת הצרכן (אחריות ושירות לאחר מכירה), התשס"ו-2006'
+  summary_he: "חובות אחריות ותיקון של מוצרי חשמל ואלקטרוניקה, כולל תיקון בתוך פרק זמן קצוב."
+  use_when: "מוצר חשמלי שלא תוקן במסגרת האחריות"
+  url: null
+  verified: false
+  verified_by: null
+
+- id: consumer_protection_law
+  cite_he: 'חוק הגנת הצרכן, התשמ"א-1981'
+  summary_he: "חובות עוסק כלפי צרכן, כולל איסור הטעיה."
+  use_when: "עסקה בין צרכן לעוסק, כאשר נטענת הטעיה"
+  url: "https://he.wikisource.org/wiki/חוק_הגנת_הצרכן"
+  verified: false
+  verified_by: null
+
+- id: contract_for_work_law
+  cite_he: 'חוק חוזה קבלנות, התשל"ד-1974'
+  summary_he: "חובות קבלן או נותן שירות לבצע את העבודה כמוסכם."
+  use_when: "נותן שירות או קבלן שלא ביצע או ביצע באופן לקוי"
+  url: null
+  verified: false
+  verified_by: null
+
+- id: rental_law
+  cite_he: 'חוק השכירות והשאילה, התשל"א-1971'
+  summary_he: "הסדרת יחסי שוכר ומשכיר, לרבות השבת בטוחה (פיקדון) בתום השכירות."
+  use_when: "פיקדון או בטוחה שלא הושבו בתום שכירות"
+  url: null
+  verified: false
+  verified_by: null
+
+- id: aviation_services_law
+  cite_he: 'חוק שירותי תעופה (פיצוי וסיוע בשל ביטול טיסה או שינוי בתנאיה), התשע"ב-2012'
+  summary_he: "זכות לפיצוי ולסיוע כאשר טיסה בוטלה או התעכבה."
+  use_when: "ביטול או עיכוב טיסה"
+  url: null
+  verified: false
+  verified_by: null

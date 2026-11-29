@@ -1,0 +1,40 @@
+id: flight
+title_he: "ביטול או עיכוב טיסה"
+summary_line_hint_he: "תביעה כספית לפיצוי בגין ביטול / עיכוב טיסה"
+extra_fields:
+  - key: flight_number
+    label_he: "מספר טיסה"
+    group: transaction
+    priority: critical
+    hint_he: "מה מספר הטיסה?"
+  - key: flight_date
+    label_he: "תאריך הטיסה המקורי"
+    group: transaction
+    priority: critical
+    hint_he: "באיזה תאריך הייתה אמורה לצאת הטיסה?"
+  - key: route
+    label_he: "מסלול"
+    group: transaction
+    priority: important
+    hint_he: "מאיפה לאן?"
+  - key: passengers_count
+    label_he: "מספר נוסעים בהזמנה"
+    group: transaction
+    priority: important
+    hint_he: "כמה נוסעים היו בהזמנה?"
+  - key: delay_or_cancel_details
+    label_he: "פרטי הביטול / העיכוב"
+    group: incident
+    priority: critical
+    hint_he: "הטיסה בוטלה או התעכבה? אם התעכבה, בכמה שעות?"
+  - key: notice_days_before
+    label_he: "מתי נמסרה הודעה"
+    group: incident
+    priority: important
+    hint_he: "כמה זמן לפני הטיסה הודיעו לך?"
+overrides:
+  defendant_name:
+    label_he: "חברת התעופה"
+    hint_he: "איזו חברת תעופה?"
+legal_sources: [aviation_services_law, contracts_remedies, contracts_remedies_s13]
+damage_hints_he: ["פיצוי לפי חוק שירותי תעופה", "הוצאות (מלון, ארוחות, כרטיס חלופי)", "עוגמת נפש"]

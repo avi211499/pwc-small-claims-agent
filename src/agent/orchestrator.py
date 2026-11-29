@@ -1,0 +1,134 @@
+"""Orchestrator: a small, explicit state machine over ClaimState.
+
+Every user turn:
+  (a) Extractor  (LLM -> JSON)   what did the user just tell us?
+  (b) Rules      (code)          procedural checks -> flags
+  (c) Planner    (code)          what is still missing, what to ask now
+  (d) Interviewer(LLM -> text)   how to ask it naturally
+
+Phases: INTERVIEW -> CONFIRM (human approval) -> DRAFT -> DONE  | STOPPED
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+from . import planner, rules
+from .confirm import build_summary
+from .extractor import Extractor, apply_extraction
+from .interviewer import Interviewer
+from .llm import LLM
+from .state import ClaimState, Phase
+
+OPENING_MESSAGE = (
+    "שלום! אני עוזר/ת לניסוח כתבי תביעה לבית משפט לתביעות קטנות.\n"
+    "אשאל כמה שאלות ממוקדות, ובסוף תקבל/י טיוטה של כתב תביעה שאפשר לערוך ולהגיש.\n\n"
+    "חשוב לדעת: אני לא עורך דין והטיוטה אינה ייעוץ משפטי. את הטיוטה תקרא/י ותאשר/י לפני ההגשה. "
+    "המידע שתמסור/י משמש רק להכנת המסמך.\n\n"
+    "ספר/י לי במילים שלך: מה קרה, ואת מי את/ה רוצה לתבוע?"
+)
+
+STOPPED_SUFFIX = "\n\nבמקרה כזה לא אוכל לנסח כתב תביעה לבית משפט לתביעות קטנות. אם תרצה/י לתאר מקרה אחר, אפשר להתחיל שיחה חדשה."
+
+
+@dataclass
+class TurnResult:
+    reply: str
+    phase: Phase
+    questions: list[planner.PlannedQuestion] = field(default_factory=list)
+    change_notes: list[str] = field(default_factory=list)
+    new_flags: list[str] = field(default_factory=list)
+
+
+@dataclass
+class Session:
+    state: ClaimState = field(default_factory=ClaimState)
+    history: list[tuple[str, str]] = field(default_factory=lambda: [("assistant", OPENING_MESSAGE)])
+    last_questions: list[str] = field(default_factory=list)
+    announced_flags: set[str] = field(default_factory=set)
+
+
+class Orchestrator:
+    def __init__(self, llm: LLM):
+        self.llm = llm
+        self.extractor = Extractor(llm)
+        self.interviewer = Interviewer(llm)
+
+    def handle(self, session: Session, user_message: str) -> TurnResult:
+        state = session.state
+        session.history.append(("user", user_message))
+
+        if state.phase in (Phase.STOPPED, Phase.DONE):
+            return self._reply(session, TurnResult(
+                reply="השיחה הזו הסתיימה. כדי לנסח תביעה חדשה, אפשר להתחיל שיחה חדשה.", phase=state.phase))
+
+        state.turns += 1
+
+        # (a) understand
+        extraction = self.extractor.extract(state, user_message, session.last_questions)
+        notes = apply_extraction(state, extraction)
+
+        # (b) rules
+        flags = rules.evaluate(state)
+        state.flags = flags
+        new_flags = [f for f in flags if f.code not in session.announced_flags]
+        if rules.must_stop(flags):
+            state.phase = Phase.STOPPED
+            stop = next(f for f in flags if rules.must_stop([f]))
+            return self._reply(session, TurnResult(reply=stop.message_he + STOPPED_SUFFIX,
+                                                   phase=state.phase, change_notes=notes,
+                                                   new_flags=[stop.code]))
+
+        # Blocking R1 is repeated until the user chooses; other flags are announced once.
+        notices = [f.message_he for f in flags if f.severity == "blocking"]
+        notices += [f.message_he for f in new_flags if f.severity != "blocking"]
+        session.announced_flags.update(f.code for f in flags)
+
+        # Confirmation phase: approve -> draft; correction -> show updated summary
+        if state.phase == Phase.CONFIRM:
+            if extraction.user_intent == "confirm" and not rules.is_blocked(flags):
+                state.phase = Phase.DRAFT
+                return self._reply(session, TurnResult(
+                    reply="תודה! הפרטים אושרו. עובר/ת לניסוח טיוטת כתב התביעה.",
+                    phase=state.phase, change_notes=notes))
+            if state.missing_fields(("critical",)):
+                state.phase = Phase.INTERVIEW      # a correction opened a new gap
+            else:
+                prefix = ("\n".join(notices) + "\n\n") if notices else ""
+                return self._reply(session, TurnResult(reply=prefix + "עדכנתי. " + build_summary(state),
+                                                       phase=state.phase, change_notes=notes,
+                                                       new_flags=[f.code for f in new_flags]))
+
+        # (c) plan
+        planner.retire_exhausted_fields(state)
+        questions: list[planner.PlannedQuestion] = []
+        if not rules.is_blocked(flags):
+            budget = planner.MAX_QUESTIONS - min(len(extraction.conflicts), planner.MAX_QUESTIONS)
+            questions = planner.plan_next_questions(state, max_questions=max(budget, 0)) if budget else []
+
+        # Ready for the human-approval gate?
+        if not questions and not extraction.conflicts and not rules.is_blocked(flags) \
+                and state.is_ready_for_confirmation():
+            state.phase = Phase.CONFIRM
+            prefix = ("\n".join(notices) + "\n\n") if notices else ""
+            return self._reply(session, TurnResult(reply=prefix + build_summary(state), phase=state.phase,
+                                                   change_notes=notes,
+                                                   new_flags=[f.code for f in new_flags]))
+
+        # (d) ask
+        planner.mark_asked(state, questions)
+        state.questions_per_turn.append(planner.question_load(questions))
+        reply = self.interviewer.compose(
+            state, session.history, questions, notices,
+            conflicts=extraction.conflicts,
+            user_question=extraction.user_question if extraction.user_intent == "question" else None,
+        )
+        session.last_questions = [q.text_he for q in questions] + \
+            [f"הבהרה: {c.key} – {c.old_value} או {c.new_value}?" for c in extraction.conflicts]
+        return self._reply(session, TurnResult(reply=reply, phase=state.phase, questions=questions,
+                                               change_notes=notes, new_flags=[f.code for f in new_flags]))
+
+    @staticmethod
+    def _reply(session: Session, result: TurnResult) -> TurnResult:
+        session.history.append(("assistant", result.reply))
+        return result

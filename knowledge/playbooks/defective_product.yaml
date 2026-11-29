@@ -1,0 +1,44 @@
+id: defective_product
+title_he: "מוצר פגום / סירוב לתקן או להחזיר כסף"
+summary_line_hint_he: "תביעה כספית בגין מכירת מוצר פגום"
+extra_fields:
+  - key: product_name
+    label_he: "המוצר"
+    group: transaction
+    priority: critical
+    hint_he: "איזה מוצר קנית?"
+  - key: purchase_date
+    label_he: "תאריך הרכישה"
+    group: transaction
+    priority: important
+    hint_he: "באיזה תאריך (בערך) קנית?"
+  - key: price_ils
+    label_he: "מחיר ששולם"
+    group: transaction
+    priority: important
+    hint_he: "כמה שילמת?"
+  - key: receipt_exists
+    label_he: "קבלה / חשבונית"
+    group: transaction
+    priority: important
+    hint_he: "יש לך קבלה או חשבונית?"
+    why_he: "זו הראיה החשובה ביותר לרכישה"
+  - key: technician_visit
+    label_he: "ביקור טכנאי"
+    group: incident
+    priority: optional
+    hint_he: "האם הגיע טכנאי, ומה נאמר?"
+  - key: warranty_exists
+    label_he: "תעודת אחריות"
+    group: evidence
+    priority: optional
+    hint_he: "יש תעודת אחריות?"
+overrides:
+  incident_date:
+    label_he: "מתי התגלה הפגם"
+    hint_he: "מתי המוצר התקלקל או מתי גילית את הפגם?"
+  incident_summary:
+    label_he: "מה הפגם"
+    hint_he: "מה בדיוק לא עובד?"
+legal_sources: [sale_law_s11, sale_law_s14_15, contracts_remedies, contracts_remedies_s13, contracts_general_s39, warranty_regs, consumer_protection_law]
+damage_hints_he: ["מחיר המוצר", "הוצאות נלוות שנגרמו בגלל התקלה", "עוגמת נפש"]

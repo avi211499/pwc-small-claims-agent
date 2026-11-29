@@ -1,0 +1,30 @@
+id: service_provider
+title_he: "נותן שירות שלא ביצע או ביצע באופן לקוי (קבלן, מובילים, מוסך וכו')"
+summary_line_hint_he: "תביעה כספית בגין שירות שלא סופק כמוסכם"
+extra_fields:
+  - key: service_description
+    label_he: "השירות שהוזמן"
+    group: transaction
+    priority: critical
+    hint_he: "איזה שירות הזמנת?"
+  - key: agreement_date
+    label_he: "מועד ההתקשרות"
+    group: transaction
+    priority: important
+    hint_he: "מתי סיכמתם על העבודה?"
+  - key: agreed_price
+    label_he: "המחיר שסוכם / שולם"
+    group: transaction
+    priority: important
+    hint_he: "כמה סוכם, וכמה שולם בפועל?"
+  - key: written_agreement_exists
+    label_he: "הסכם / הצעת מחיר בכתב"
+    group: transaction
+    priority: important
+    hint_he: "יש הסכם, הצעת מחיר או התכתבות שמתעדים מה סוכם?"
+overrides:
+  incident_summary:
+    label_he: "מה לא בוצע כמוסכם"
+    hint_he: "מה בדיוק לא בוצע או בוצע באופן לקוי?"
+legal_sources: [contracts_remedies, contracts_remedies_s13, contracts_general_s39, contract_for_work_law, consumer_protection_law]
+damage_hints_he: ["סכום ששולם עבור שירות שלא ניתן", "עלות תיקון אצל גורם אחר", "נזק לרכוש", "עוגמת נפש"]

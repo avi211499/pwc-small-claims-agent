@@ -6,3 +6,4 @@ __pycache__/
 outputs/*.docx
 outputs/*.pdf
 evals/results/raw/
+logs/

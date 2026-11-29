@@ -1,0 +1,64 @@
+"""Terminal interface for the agent.
+
+Run:  uv run claims-cli
+Commands during the chat:  /state  (show what the agent knows)   /cost   /quit
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+
+from dotenv import load_dotenv
+
+from .orchestrator import OPENING_MESSAGE, Orchestrator, Session
+from .state import FieldStatus, Phase
+
+
+def _print_state(session: Session) -> None:
+    s = session.state
+    known = {k: v.value if v.status == FieldStatus.PROVIDED else f"<{v.status.value}>"
+             for k, v in s.fields.items() if v.status != FieldStatus.MISSING}
+    missing = [f.key for f in s.missing_fields()]
+    print(json.dumps({"phase": s.phase.value, "claim_type": s.claim_type, "known": known,
+                      "missing": missing, "damages_total": s.total_claimed(),
+                      "flags": [f.code for f in s.flags], "questions_per_turn": s.questions_per_turn},
+                     ensure_ascii=False, indent=1))
+
+
+def main() -> None:
+    load_dotenv()
+    from .llm import AnthropicLLM
+
+    llm = AnthropicLLM()
+    orch = Orchestrator(llm)
+    session = Session()
+    print(f"\n🤖 {OPENING_MESSAGE}\n")
+    while True:
+        try:
+            msg = input("👤 ").strip()
+        except (EOFError, KeyboardInterrupt):
+            print()
+            break
+        if not msg:
+            continue
+        if msg == "/quit":
+            break
+        if msg == "/state":
+            _print_state(session)
+            continue
+        if msg == "/cost":
+            print(f"💰 ${llm.usage.total_cost:.4f} | ⏱ {llm.usage.total_latency}s | {len(llm.usage.calls)} calls")
+            continue
+        result = orch.handle(session, msg)
+        print(f"\n🤖 {result.reply}\n")
+        if result.phase in (Phase.DRAFT, Phase.STOPPED):
+            if result.phase == Phase.DRAFT:
+                print("ℹ️  (שלב הניסוח ייבנה בשלב 7)")
+            break
+    print(f"💰 עלות כוללת: ${llm.usage.total_cost:.4f}")
+    sys.exit(0)
+
+
+if __name__ == "__main__":
+    main()

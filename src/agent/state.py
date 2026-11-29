@@ -1,0 +1,128 @@
+"""ClaimState: the single source of truth for a claim.
+
+The conversation is only the interface; the State is what we know.
+Every value carries the user's own words (source_quote) so that every fact in the
+final document can be traced back to something the user actually said.
+"""
+
+from __future__ import annotations
+
+from enum import StrEnum
+
+from pydantic import BaseModel, Field
+
+from . import knowledge
+
+
+class FieldStatus(StrEnum):
+    MISSING = "missing"            # not asked yet / not answered
+    PROVIDED = "provided"          # user gave a value
+    UNKNOWN = "unknown"            # user doesn't know -> placeholder in the document
+    NOT_APPLICABLE = "n/a"         # irrelevant for this case
+
+
+class Phase(StrEnum):
+    INTERVIEW = "interview"
+    CONFIRM = "confirm"            # human-in-the-loop gate before drafting
+    DRAFT = "draft"
+    DONE = "done"
+    STOPPED = "stopped"            # out of scope / not eligible
+
+
+class FieldValue(BaseModel):
+    value: str | None = None
+    status: FieldStatus = FieldStatus.MISSING
+    source_quote: str | None = None
+    asked_count: int = 0
+
+
+class Event(BaseModel):
+    date: str | None = Field(description="תאריך כפי שנמסר, או null")
+    description: str
+    source_quote: str
+
+
+class Contact(BaseModel):
+    date: str | None = Field(description="מועד הפנייה כפי שנמסר, או null")
+    channel: str | None = Field(description="טלפון / הגעה פיזית / וואטסאפ / מייל / מכתב / אחר")
+    summary: str = Field(description="מה נאמר או התבקש, ומה הייתה תגובת הנתבע")
+    documented: bool | None = Field(description="האם יש תיעוד בכתב (הודעה, מייל, צילום מסך)")
+    source_quote: str
+
+
+class DamageItem(BaseModel):
+    label: str = Field(description="למשל 'השבת מחיר המזגן', 'הוצאות: רכישת מאוורר', 'עוגמת נפש'")
+    amount_ils: float
+    basis: str | None = Field(description="על מה מבוסס הסכום (קבלה / הערכה), או null")
+    source_quote: str
+
+
+class EvidenceItem(BaseModel):
+    label: str = Field(description="למשל 'קבלה על רכישת המזגן'")
+    exists: bool = Field(description="האם המסמך בידי התובע")
+    source_quote: str
+
+
+class Flag(BaseModel):
+    code: str
+    severity: str                  # blocking | warning | info
+    message_he: str
+
+
+LIST_FIELDS = ("contacts", "damages", "evidence")
+
+
+class ClaimState(BaseModel):
+    claim_type: str | None = None
+    out_of_scope_reason: str | None = None
+    fields: dict[str, FieldValue] = Field(default_factory=dict)
+    events: list[Event] = Field(default_factory=list)
+    contacts: list[Contact] = Field(default_factory=list)
+    damages: list[DamageItem] = Field(default_factory=list)
+    evidence: list[EvidenceItem] = Field(default_factory=list)
+    flags: list[Flag] = Field(default_factory=list)
+    phase: Phase = Phase.INTERVIEW
+    ceiling_waived: bool = False   # user chose to waive the amount above the ceiling
+    plaintiff_is_company: bool = False
+    turns: int = 0
+    questions_per_turn: list[int] = Field(default_factory=list)
+
+    # ---- accessors -------------------------------------------------------
+    def field(self, key: str) -> FieldValue:
+        if key not in self.fields:
+            self.fields[key] = FieldValue()
+        fv = self.fields[key]
+        # list fields are "provided" once the list has items
+        if key in LIST_FIELDS and getattr(self, key) and fv.status == FieldStatus.MISSING:
+            fv.status = FieldStatus.PROVIDED
+        return fv
+
+    def value(self, key: str) -> str | None:
+        fv = self.fields.get(key)
+        return fv.value if fv and fv.status == FieldStatus.PROVIDED else None
+
+    @property
+    def playbook(self) -> knowledge.Playbook:
+        return knowledge.playbook(self.claim_type)
+
+    def total_claimed(self) -> float:
+        return round(sum(d.amount_ils for d in self.damages), 2)
+
+    def amount_in_claim(self) -> float:
+        """Amount actually claimed: capped at the ceiling if the user waived the excess."""
+        total = self.total_claimed()
+        ceiling = knowledge.procedure_config().small_claims_ceiling_ils
+        return min(total, ceiling) if self.ceiling_waived else total
+
+    def gender(self) -> str | None:
+        return self.value("plaintiff_gender")
+
+    def missing_fields(self, priorities: tuple[str, ...] = ("critical", "important", "optional")
+                       ) -> list[knowledge.FieldSpec]:
+        return [f for f in self.playbook.fields
+                if f.priority in priorities and self.field(f.key).status == FieldStatus.MISSING]
+
+    def is_ready_for_confirmation(self) -> bool:
+        """All fields are resolved, or were asked the maximum number of times."""
+        return all(self.field(f.key).asked_count >= f.max_asks
+                   for f in self.missing_fields())

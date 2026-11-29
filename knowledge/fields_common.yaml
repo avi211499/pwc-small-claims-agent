@@ -1,0 +1,122 @@
+# שדות משותפים לכל סוגי התביעות.
+#
+# priority: critical  = חוסם ניסוח (צריך ערך או "לא ידוע" מפורש)
+#           important = משפר מהותית את התביעה
+#           optional  = נאסף בסוף, ואפשר להשאיר placeholder
+# group: קובע את סדר השאלות ואת קיבוץ השאלות בתור (ראו group_order)
+# kind:  value (ברירת מחדל) | list (רשימה ב-State: contacts / damages / evidence)
+
+group_order: [transaction, defendant, incident, contacts, damages, evidence, personal]
+
+group_titles_he:
+  transaction: "פרטי העסקה"
+  defendant: "פרטי הנתבע"
+  incident: "מה קרה"
+  contacts: "פניות לנתבע"
+  damages: "הנזק ומה מבקשים"
+  evidence: "ראיות"
+  personal: "פרטי התובע"
+
+fields:
+  - key: incident_summary
+    label_he: "תיאור מה קרה"
+    group: incident
+    priority: critical
+    hint_he: "מה בדיוק קרה?"
+
+  - key: incident_date
+    label_he: "תאריך האירוע"
+    group: incident
+    priority: important
+    hint_he: "מתי זה קרה (תאריך משוער מספיק)?"
+
+  - key: defendant_name
+    label_he: "שם הנתבע (כפי שמוכר לך)"
+    group: defendant
+    priority: critical
+    hint_he: "מה שם העסק או האדם שאת/ה תובע/ת?"
+
+  - key: defendant_address
+    label_he: "כתובת הנתבע"
+    group: defendant
+    priority: critical
+    hint_he: "מה הכתובת של הנתבע (סניף, משרד או מגורים)?"
+    why_he: "כדי שבית המשפט יוכל לזמן אותו לדיון, וכדי לקבוע לאיזה בית משפט להגיש"
+
+  - key: defendant_legal_name
+    label_he: "שם משפטי מלא של הנתבע"
+    group: defendant
+    priority: important
+    hint_he: "האם ידוע השם הרשמי (למשל 'X בע\"מ')? לרוב מופיע בקבלה או בחשבונית"
+
+  - key: defendant_id_number
+    label_he: "ח.פ. / ע.מ. / ת\"ז של הנתבע"
+    group: defendant
+    priority: optional
+    hint_he: "מספר ח.פ. או עוסק מורשה, אם מופיע בקבלה"
+    where_to_find_he: "בקבלה או בחשבונית, או בחיפוש לפי שם באתר רשם החברות"
+
+  - key: contacts
+    kind: list
+    label_he: "פניות לנתבע ותגובותיו"
+    group: contacts
+    priority: important
+    hint_he: "מתי ואיך פנית לנתבע (טלפון, הגעה, וואטסאפ, מייל), ומה ענו בכל פעם? יש תיעוד בכתב?"
+    why_he: "בית המשפט רוצה לראות שניסית לפתור את העניין לפני שתבעת"
+
+  - key: relief_requested
+    label_he: "מה מבוקש"
+    group: damages
+    priority: critical
+    hint_he: "מה את/ה מבקש/ת: החזר כספי, פיצוי, או שניהם?"
+
+  - key: damages
+    kind: list
+    label_he: "רכיבי הנזק והסכומים"
+    group: damages
+    priority: critical
+    hint_he: "אילו סכומים את/ה תובע/ת? (למשל מחיר המוצר, הוצאות נוספות, עוגמת נפש)"
+
+  - key: evidence
+    kind: list
+    label_he: "ראיות ומסמכים"
+    group: evidence
+    priority: important
+    hint_he: "אילו מסמכים או ראיות יש לך (קבלות, צילומי מסך, תמונות, מיילים)?"
+
+  - key: plaintiff_full_name
+    label_he: "שם מלא של התובע"
+    group: personal
+    priority: optional
+    hint_he: "שם מלא"
+
+  - key: plaintiff_id_number
+    label_he: "ת\"ז של התובע"
+    group: personal
+    priority: optional
+    hint_he: "מספר תעודת זהות"
+
+  - key: plaintiff_address
+    label_he: "כתובת התובע"
+    group: personal
+    priority: optional
+    hint_he: "כתובת מגורים"
+
+  - key: plaintiff_phone
+    label_he: "טלפון"
+    group: personal
+    priority: optional
+    hint_he: "מספר טלפון"
+
+  - key: plaintiff_email
+    label_he: "דוא\"ל"
+    group: personal
+    priority: optional
+    hint_he: "כתובת מייל"
+
+  - key: plaintiff_gender
+    label_he: "לשון פנייה במסמך (תובע / תובעת)"
+    group: personal
+    priority: important
+    hint_he: "איך לנסח את המסמך: 'התובע' או 'התובעת'?"
+    allowed_values: ["male", "female"]
