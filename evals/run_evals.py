@@ -100,6 +100,11 @@ def main() -> None:
     for r in results:
         print(f"  {'✅' if r.passed else '❌'} {r.persona}: phase={r.final_phase} recall={r.recall:.0%} "
               f"judge={r.judge_avg} cost=${r.agent_cost:.2f}{' ERROR ' + r.error if r.error else ''}")
+    if results and all(r.error for r in results):
+        for r in results:                       # e.g. no API credit: nothing to keep
+            (ROOT / r.transcript).unlink(missing_ok=True)
+        print(f"\n⛔ Every persona failed with an error, so no report was written. First error:\n{results[0].error}")
+        sys.exit(1)
     out_dir = ROOT / "evals" / "results"
     out_dir.mkdir(parents=True, exist_ok=True)
     stamp = time.strftime("%Y%m%d-%H%M%S")
