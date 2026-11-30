@@ -88,6 +88,14 @@ class Extractor:
         return result
 
 
+def _shrunk_to_ceiling(state: ClaimState, new: list[DamageItem]) -> bool:
+    """After a waiver the model sometimes 'helps' by cutting the items down to the ceiling. That hides
+    what was really paid and how much is waived, so the original amounts are kept."""
+    ceiling = knowledge.procedure_config().small_claims_ceiling_ils
+    new_total = sum(d.amount_ils or 0 for d in new)
+    return state.ceiling_waived and state.total_claimed() > ceiling and new_total == ceiling
+
+
 def apply_extraction(state: ClaimState, result: ExtractionResult) -> list[str]:
     """Apply an ExtractionResult to the State. Returns human-readable change notes (for logs/UI)."""
     notes: list[str] = []
@@ -128,6 +136,9 @@ def apply_extraction(state: ClaimState, result: ExtractionResult) -> list[str]:
     for list_name in ("events", "contacts", "damages", "evidence"):
         new_list = getattr(result, list_name)
         if new_list is not None:
+            if list_name == "damages" and _shrunk_to_ceiling(state, new_list):
+                notes.append("damages: kept original amounts (the waiver is applied in code, not by editing items)")
+                continue
             setattr(state, list_name, new_list)
             notes.append(f"{list_name}: {len(new_list)} items")
 

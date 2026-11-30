@@ -24,7 +24,7 @@ from datetime import date
 
 from . import knowledge
 from .drafter import DraftContent, allowed_sources, annexes, facts_payload, titles
-from .render import PLACEHOLDER_RE, RenderedDraft, money
+from .render import PLACEHOLDER_RE, RenderedDraft, amount_display
 from .state import ClaimState
 
 HEB_MONTHS = {"ינואר": 1, "פברואר": 2, "מרץ": 3, "מרס": 3, "אפריל": 4, "מאי": 5, "יוני": 6,
@@ -87,7 +87,7 @@ def check_structure(content: DraftContent, rendered: RenderedDraft) -> list[Issu
 def _known_numbers(state: ClaimState) -> set[int]:
     blob = json.dumps(facts_payload(state), ensure_ascii=False).replace(",", "")
     nums = {int(n) for n in re.findall(r"\d+", blob)}
-    nums |= {int(round(d.amount_ils)) for d in state.damages}
+    nums |= {int(round(d.amount_ils)) for d in state.damages if d.amount_ils is not None}
     nums |= {int(round(state.total_claimed())), int(round(state.amount_in_claim())),
              knowledge.procedure_config().small_claims_ceiling_ils}
     return nums
@@ -95,7 +95,7 @@ def _known_numbers(state: ClaimState) -> set[int]:
 
 def check_amounts(state: ClaimState, content: DraftContent, rendered: RenderedDraft) -> list[Issue]:
     issues = []
-    amount = money(state.amount_in_claim())
+    amount = amount_display(state)
     md = rendered.claim_md
     for label, needle in (("שורת סכום התביעה", f"**סכום התביעה:** {amount} ₪"),
                           ("סה\"כ בטבלה", f"**{amount} ₪**"),

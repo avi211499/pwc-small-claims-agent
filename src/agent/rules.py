@@ -90,7 +90,7 @@ def evaluate(state: ClaimState, today: date | None = None) -> list[Flag]:
                           message_he="לא צוינה פנייה לנתבע לפני התביעה. זה לא חובה, אבל מומלץ לשלוח לו מכתב דרישה לפני ההגשה."))
 
     # R10 – non-pecuniary damages unusually high relative to direct damages
-    non_pec = sum(d.amount_ils for d in state.damages if any(w in d.label for w in NON_PECUNIARY_WORDS))
+    non_pec = sum(d.amount_ils or 0 for d in state.damages if any(w in d.label for w in NON_PECUNIARY_WORDS))
     direct = total - non_pec
     if non_pec > 0 and direct > 0 and non_pec > direct:
         flags.append(Flag(code="R10_HIGH_NON_PECUNIARY", severity="info",

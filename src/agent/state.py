@@ -52,7 +52,7 @@ class Contact(BaseModel):
 
 class DamageItem(BaseModel):
     label: str = Field(description="למשל 'השבת מחיר המזגן', 'הוצאות: רכישת מאוורר', 'עוגמת נפש'")
-    amount_ils: float
+    amount_ils: float | None = Field(description="סכום בשקלים. null רק אם המשתמש מבקש את הרכיב במפורש אבל אמר שאינו יודע את הסכום")
     basis: str | None = Field(description="על מה מבוסס הסכום (קבלה / הערכה), או null")
     source_quote: str
 
@@ -100,7 +100,8 @@ class ClaimState(BaseModel):
         if key == "contacts":
             return all(c.date and c.channel for c in items)
         if key == "damages":
-            return all(d.amount_ils > 0 for d in items)
+            # None = the user asked for this item but said they don't know the amount (rendered as a placeholder)
+            return all(d.amount_ils is None or d.amount_ils > 0 for d in items)
         return True
 
     def field(self, key: str) -> FieldValue:
@@ -129,7 +130,10 @@ class ClaimState(BaseModel):
         return next((f for f in self.all_specs() if f.key == key), None)
 
     def total_claimed(self) -> float:
-        return round(sum(d.amount_ils for d in self.damages), 2)
+        return round(sum(d.amount_ils or 0 for d in self.damages), 2)
+
+    def unknown_damages(self) -> list["DamageItem"]:
+        return [d for d in self.damages if d.amount_ils is None]
 
     def amount_in_claim(self) -> float:
         """Amount actually claimed: capped at the ceiling if the user waived the excess."""

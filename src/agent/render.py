@@ -34,6 +34,16 @@ def money(x: float) -> str:
     return f"{x:,.0f}" if float(x).is_integer() else f"{x:,.2f}"
 
 
+def amount_display(state: ClaimState) -> str:
+    """The claimed amount as printed (the template appends ' ₪'). Items whose amount the user doesn't
+    know stay visible as a placeholder instead of silently dropping out of the total."""
+    s = money(state.amount_in_claim())
+    unknown = state.unknown_damages()
+    if unknown:
+        s += " + " + placeholder("סכום " + ", ".join(d.label for d in unknown))
+    return s
+
+
 def _v(state: ClaimState, key: str, label: str) -> str:
     fv = state.fields.get(key)
     if fv and fv.status == FieldStatus.PROVIDED and fv.value:
@@ -56,14 +66,14 @@ def _context(state: ClaimState, content: DraftContent) -> dict:
     court_city = city or placeholder("עיר בית המשפט")
 
     total = state.total_claimed()
-    amount = state.amount_in_claim()
     waived = state.ceiling_waived and total > cfg.small_claims_ceiling_ils
 
     defendant_name = state.value("defendant_legal_name") or _v(state, "defendant_name", "שם הנתבע")
-    id_label = "ח.פ." if t.defendant_is_company else 'ת"ז'
+    id_label = "ח.פ." if t.defendant_is_company else "ע.מ." if t.defendant_is_sole_trader else 'ת"ז'
 
     if city:
-        where = f"מנהלת את עסקה ב{city}" if t.defendant_is_company else f"מתגורר ב{city}"
+        where = (f"מנהלת את עסקה ב{city}" if t.defendant_is_company
+                 else f"מנהל את עסקו ב{city}" if t.defendant_is_sole_trader else f"מתגורר ב{city}")
         jurisdiction_text = f"לבית משפט נכבד זה סמכות מקומית לדון בתביעה, שכן {t.defendant} {where}."
     else:
         jurisdiction_text = ("לבית משפט נכבד זה סמכות מקומית לדון בתביעה, שכן "
@@ -99,8 +109,9 @@ def _context(state: ClaimState, content: DraftContent) -> dict:
             "phone": state.value("defendant_phone"),
         },
         content=content,
-        amount_str=money(amount),
-        damages=[{"label": d.label, "amount": money(d.amount_ils)} for d in state.damages],
+        amount_str=amount_display(state),
+        damages=[{"label": d.label, "amount": money(d.amount_ils) + " ₪" if d.amount_ils is not None
+                  else placeholder("סכום " + d.label)} for d in state.damages],
         waived=waived,
         waived_amount=money(total - cfg.small_claims_ceiling_ils) if waived else "0",
         jurisdiction_text=jurisdiction_text,

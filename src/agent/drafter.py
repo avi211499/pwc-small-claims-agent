@@ -23,6 +23,8 @@ from .state import ClaimState, FieldStatus
 
 FEMALE_VALUES = {"female", "נקבה", "אישה", "תובעת"}
 COMPANY_MARKERS = ('בע"מ', "בעמ", "בע״מ", "חברת", "חברה", "Ltd", "ltd")
+# a licensed/exempt dealer is a PERSON running a business: "הנתבע", ID label ע.מ., not ח.פ.
+SOLE_TRADER_MARKERS = ("עוסק מורשה", "עוסק פטור", "עצמאי")
 
 
 class Paragraph(BaseModel):
@@ -52,6 +54,7 @@ class Titles:
     plaintiff_verb_suffix: str  # "" / "ה"  (רכש / רכשה)
     defendant: str            # הנתבע / הנתבעת
     defendant_is_company: bool
+    defendant_is_sole_trader: bool = False
 
     def as_dict(self) -> dict:
         return {
@@ -69,11 +72,15 @@ def titles(state: ClaimState) -> Titles:
         "defective_product", "service_provider", "flight")
     if state.claim_type == "rental_deposit" and not any(m in names for m in COMPANY_MARKERS):
         is_company = False
+    sole_trader = any(m in names for m in SOLE_TRADER_MARKERS) and not any(m in names for m in COMPANY_MARKERS)
+    if sole_trader:
+        is_company = False
     return Titles(
         plaintiff="התובעת" if female else "התובע",
         plaintiff_verb_suffix="ה" if female else "",
         defendant="הנתבעת" if is_company else "הנתבע",
         defendant_is_company=is_company,
+        defendant_is_sole_trader=sole_trader,
     )
 
 

@@ -69,9 +69,11 @@ def build_summary(state: ClaimState) -> str:
     lines.append("רכיבי הסכום:")
     if state.damages:
         for d in state.damages:
-            lines.append(f"   • {d.label}: {d.amount_ils:,.0f} ₪")
+            amt = f"{d.amount_ils:,.0f} ₪" if d.amount_ils is not None else "⟨סכום לא ידוע – יסומן להשלמה במסמך⟩"
+            lines.append(f"   • {d.label}: {amt}")
         total = state.total_claimed()
-        lines.append(f"   סה\"כ: {total:,.0f} ₪")
+        unknown = " + סכומים לא ידועים" if state.unknown_damages() else ""
+        lines.append(f"   סה\"כ: {total:,.0f} ₪{unknown}")
         if state.ceiling_waived and total > cfg.small_claims_ceiling_ils:
             lines.append(f"   (התביעה תוגש על {cfg.small_claims_ceiling_ils:,} ₪, תוך ויתור על ההפרש)")
     else:
