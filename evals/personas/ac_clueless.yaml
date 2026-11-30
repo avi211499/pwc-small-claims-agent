@@ -1,0 +1,16 @@
+id: ac_clueless
+title: "מזגן פגום, משתמש שלא זוכר כמעט כלום"
+opening: "המזגן שקניתי נהרס ואף אחד לא עוזר לי, אני רוצה לתבוע"
+behavior: "לא מאורגן, עונה 'לא זוכר' על רוב הפרטים המדויקים, אבל לא מתנגד לשאלות. גבר."
+hidden_facts:
+  purchase: "קניתי לפני כמה חודשים, אולי ביולי. בערך 3,000 ₪. אין לי קבלה, זרקתי אותה. שילמתי במזומן."
+  store: "חנות מוצרי חשמל בקניון עזריאלי בתל אביב, לא זוכר את השם המדויק."
+  fault: "התחיל לטפטף מים ואז הפסיק לקרר. לא זוכר מתי בדיוק."
+  contacts: "התקשרתי כמה פעמים, לא זוכר מתי. אמרו לי שזה לא באחריות שלהם."
+  wants: "את הכסף בחזרה, 3,000 ₪."
+  plaintiff: "יוסי לוי. שאר הפרטים: מעדיף למלא אחר כך."
+must_ask: [purchase_date, receipt_exists, defendant_address, contacts, damages]
+expect:
+  final_phase: done
+  min_placeholders: 2          # it should NOT invent what the user doesn't know
+  doc_contains: ["3,000"]

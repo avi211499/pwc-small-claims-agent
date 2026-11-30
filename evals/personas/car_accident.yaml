@@ -14,3 +14,7 @@ hidden_facts:
   evidence: "תמונות של הנזק, צילום של החלפת הפרטים, הצעת המחיר מהמוסך, קבלה על ההשתתפות העצמית, הקלטות של 4 השיחות."
   police: "לא הוזמנה משטרה. אין עדים."
 must_ask: [incident_date, accident_location, damaged_parts, damage_basis, insurance_claim, contacts]
+expect:
+  final_phase: done
+  doc_contains: ["2,500", "פקודת הנזיקין"]
+  doc_not_contains: ["עוגמת נפש בסך"]

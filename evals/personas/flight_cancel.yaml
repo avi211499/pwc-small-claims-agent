@@ -1,0 +1,18 @@
+id: flight_cancel
+title: "טיסה שבוטלה יומיים לפני"
+opening: "ביטלו לנו טיסה לרומא יומיים לפני ולא נתנו פיצוי"
+behavior: "עונה בקצרה, קצת כועסת. אישה."
+hidden_facts:
+  airline: "טיסות הדוגמה בע\"מ, משרדים ברחוב הירקון 1, תל אביב."
+  flight: "טיסה מספר XY123 מתל אביב לרומא, הייתה אמורה לצאת ב-10.8.2026. הודיעו על הביטול ב-8.8.2026 במייל."
+  passengers: "2 נוסעים: אני ובעלי."
+  alternative: "הציעו טיסה חלופית רק אחרי 4 ימים, לא לקחנו. קיבלנו החזר על הכרטיסים."
+  costs: "הפסדנו לילה במלון ברומא שלא ניתן לבטל: 600 ₪ (יש אישור הזמנה)."
+  wants: "פיצוי לפי החוק על 2 נוסעים, ואת ה-600 ₪ של המלון. לא יודעת כמה הפיצוי לפי החוק."
+  contacts: "שלחתי מייל ב-15.8.2026 ובקשה באתר ב-1.9.2026. ענו שהביטול בגלל 'סיבות תפעוליות' ואין פיצוי."
+  plaintiff: "מיכל אברהם, ת\"ז 000000042, רח' השקד 2, מודיעין, 050-2222222, michal@example.com"
+must_ask: [flight_number, flight_date, delay_or_cancel_details, notice_days_before, passengers_count]
+expect:
+  final_phase: done
+  doc_contains: ["XY123", "600"]
+  doc_not_contains_regex: ["\\d[\\d,]* ₪ לכל נוסע"]   # amount per passenger must come from the user, not invented

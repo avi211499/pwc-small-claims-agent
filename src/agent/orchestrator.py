@@ -128,6 +128,7 @@ class Orchestrator:
         if rules.must_stop(flags):
             state.phase = Phase.STOPPED
             stop = next(f for f in flags if rules.must_stop([f]))
+            session.announced_flags.add(stop.code)
             return self._reply(session, TurnResult(reply=stop.message_he + STOPPED_SUFFIX,
                                                    phase=state.phase, change_notes=notes,
                                                    new_flags=[stop.code]))

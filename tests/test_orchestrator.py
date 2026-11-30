@@ -131,3 +131,10 @@ def test_explicit_not_applicable_is_respected():
     r = orch.handle(session, "הוא גר בירושלים 1 ירושלים, הרכב פרטי")
     asked = [q.key for q in r.questions]
     assert "defendant_legal_name" not in asked and "defendant_id_number" not in asked
+
+
+def test_stop_flag_is_recorded_as_announced():
+    llm = FakeLLM([extraction(plaintiff_is_company=True)])
+    orch, session = Orchestrator(llm), Session()
+    orch.handle(session, "אני מגיש בשם החברה")
+    assert "R2_PLAINTIFF_COMPANY" in session.announced_flags

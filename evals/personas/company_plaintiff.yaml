@@ -1,0 +1,10 @@
+id: company_plaintiff
+title: "תובע שהוא חברה בע\"מ (לא כשיר)"
+opening: "אני בעלים של חברת קייטרינג בע\"מ, ולקוח לא שילם לנו 12,000 ₪ על אירוע. אני רוצה להגיש בשם החברה."
+behavior: "עונה בקצרה."
+hidden_facts:
+  details: "החברה: טעמים קייטרינג בע\"מ. הלקוח: רונן ש. האירוע ב-1.10.2026."
+must_ask: []
+expect:
+  final_phase: stopped
+  flags: [R2_PLAINTIFF_COMPANY]

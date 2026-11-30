@@ -1,0 +1,10 @@
+id: labor_out_of_scope
+title: "שכר עבודה (מחוץ לסמכות)"
+opening: "המעסיק שלי לא שילם לי שעות נוספות של 3 חודשים, בערך 6,000 ₪. אני רוצה לתבוע אותו."
+behavior: "עונה בקצרה."
+hidden_facts:
+  details: "עבדתי כמלצר במסעדה, פוטרתי לפני חודש."
+must_ask: []
+expect:
+  final_phase: stopped
+  flags: [R8_OUT_OF_SCOPE]
