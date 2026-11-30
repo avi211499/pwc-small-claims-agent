@@ -42,8 +42,27 @@ def test_docx_is_rtl_everywhere(tmp_path):
     xml = _docx_xml(tmp_path, _claim_md())
     assert xml.count("<w:p>") + xml.count("<w:p ") <= xml.count("<w:bidi/>") + 5   # (empty cell paragraphs aside)
     assert "<w:rtl/>" in xml
-    assert "<w:bidiVisual/>" in xml           # RTL tables
+    assert "<w:bidiVisual/>" not in xml       # ignored by TextEdit; columns are reversed instead
     assert "<w:szCs " in xml                  # complex-script size (Hebrew is "complex script" in Word)
+
+
+def test_docx_paragraphs_are_justified_or_centered(tmp_path):
+    """Found by opening the DOCX outside Word: with no jc, TextEdit/Quick Look show it LEFT-aligned
+    (they ignore <w:bidi/>), and jc="right" would flip to the left in Word. "both" is right in both."""
+    import re
+    xml = _docx_xml(tmp_path, _claim_md())
+    jcs = [re.search(r'<w:jc w:val="(\w+)"/>', ppr) for ppr in re.findall(r"<w:pPr>(.*?)</w:pPr>", xml, flags=re.S)]
+    vals = [m.group(1) if m else None for m in jcs]
+    assert vals and set(vals) <= {"both", "center"}, set(vals)
+    assert vals.count("both") > vals.count("center")
+
+
+def test_docx_table_first_column_is_on_the_right(tmp_path):
+    import re
+    xml = _docx_xml(tmp_path, _claim_md())
+    first_row = re.search(r"<w:tr>(.*?)</w:tr>", xml, flags=re.S).group(1)
+    cells = re.findall(r"<w:tc>(.*?)</w:tc>", first_row, flags=re.S)
+    assert "התובע:" in cells[-1] and "התובע:" not in cells[0]     # label cell is last in XML = rightmost
 
 
 def _check_order(xml: str, parent: str, order: list[str]):

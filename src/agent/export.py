@@ -6,8 +6,12 @@ so a tiny parser feeds both writers.
 
 Hebrew/RTL is the classic trap here:
 - DOCX: every paragraph needs <w:bidi/>, every run <w:rtl/>, complex-script size/bold
-  (szCs/bCs), RTL tables (bidiVisual) and an RTL section. Element ORDER matters:
+  (szCs/bCs), table columns written right-to-left, and an RTL section. Element ORDER matters:
   Word reports a "corrupt file" if children are out of schema order.
+  Alignment: every non-centered paragraph is jc="both" (justified). It is the only value that
+  lands on the right everywhere: Word reads left/right on a bidi paragraph as start/end (so
+  "right" shows LEFT), while TextEdit/Quick Look ignore <w:bidi/> (so no jc shows LEFT).
+  With "both", Word justifies and puts short lines at the start (right), and TextEdit does too.
 - PDF: fpdf2 + HarfBuzz shaping with the Unicode bidi algorithm, a TTF font that has
   Hebrew glyphs and ₪, right alignment, and table columns reversed (first column on the right).
 """
@@ -176,7 +180,6 @@ def _docx_helpers():
 
 def to_docx(md: str, path: Path) -> Path:
     from docx import Document
-    from docx.enum.table import WD_TABLE_DIRECTION
     from docx.enum.text import WD_ALIGN_PARAGRAPH
     from docx.shared import Cm, Pt
 
@@ -211,6 +214,7 @@ def to_docx(md: str, path: Path) -> Path:
     def new_par(container=None):
         p = (container or doc).add_paragraph()
         set_par_rtl(p)
+        p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY       # see the alignment note in the module docstring
         return p
 
     for b in parse_markdown(md):
@@ -226,25 +230,27 @@ def to_docx(md: str, path: Path) -> Path:
         elif b.kind == "table":
             ncols = max(len(r) for r in b.rows)
             table = doc.add_table(rows=len(b.rows), cols=ncols)
-            table.table_direction = WD_TABLE_DIRECTION.RTL
+            # No bidiVisual: columns are written in reverse instead (as in the PDF), because
+            # TextEdit/Quick Look ignore bidiVisual. This looks the same in Word and everywhere else.
             table.autofit = False
             if b.has_header:
                 set_table_borders(table)
             widths = [Cm(TEXT_WIDTH_CM * w) for w in col_weights(b.rows)]
             if not b.has_header and ncols == 2:          # parties block: narrow label column
                 widths = [Cm(3.0), Cm(TEXT_WIDTH_CM - 3.0)]
+            widths = widths[::-1]
             for col_i, width in enumerate(widths):
                 table.columns[col_i].width = width          # gridCol (used by most renderers)
                 for cell in table.columns[col_i].cells:
                     cell.width = width                      # tcW (used by Word)
             for r_i, row in enumerate(b.rows):
                 for c_i in range(ncols):
-                    cell = table.cell(r_i, c_i)
+                    cell = table.cell(r_i, ncols - 1 - c_i)
                     p = cell.paragraphs[0]
                     set_par_rtl(p)
                     text = row[c_i] if c_i < len(row) else ""
-                    if "נגד" in text and not b.has_header:
-                        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                    p.alignment = (WD_ALIGN_PARAGRAPH.CENTER if "נגד" in text and not b.has_header
+                                   else WD_ALIGN_PARAGRAPH.JUSTIFY)
                     add_runs(p, text, 12, bold_all=b.has_header and r_i == 0)
             new_par()  # breathing space after a table
         elif b.kind in ("bullet", "check"):
@@ -257,8 +263,6 @@ def to_docx(md: str, path: Path) -> Path:
             add_runs(p, b.text, 11, italic_all=True)
         else:
             p = new_par()
-            # NOTE: no explicit right-alignment on purpose. In Word an RTL (bidi) paragraph is
-            # start-aligned (= right) by default, while jc="right" on a bidi paragraph flips it LEFT.
             if b.text.startswith('**ת"ק') or b.text.startswith("*("):
                 p.alignment = WD_ALIGN_PARAGRAPH.CENTER
             add_runs(p, b.text, 12)
