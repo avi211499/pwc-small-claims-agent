@@ -63,7 +63,8 @@ def evaluate(state: ClaimState, today: date | None = None) -> list[Flag]:
     if state.claim_type == "out_of_scope":
         flags.append(Flag(code="R8_OUT_OF_SCOPE", severity="blocking",
                           message_he=f"נראה שהעניין אינו מתאים לבית משפט לתביעות קטנות ({state.out_of_scope_reason or 'נושא מחוץ לסמכות'}). "
-                                     "מומלץ לבדוק את הערכאה המתאימה (למשל בית הדין לעבודה בענייני שכר) או להתייעץ עם עורך דין."))
+                                     "מומלץ לבדוק את הערכאה המתאימה (למשל בית הדין לעבודה בענייני שכר, בית המשפט לעניינים מנהליים בהחלטות של רשות, "
+                                     "או המפקח על רישום המקרקעין בסכסוכי בית משותף) או להתייעץ עם עורך דין."))
 
     # R1 – amount above the ceiling
     total = state.total_claimed()
@@ -76,12 +77,16 @@ def evaluate(state: ClaimState, today: date | None = None) -> list[Flag]:
         flags.append(Flag(code="R1_WAIVED", severity="info",
                           message_he=f"התביעה תוגש על סך {cfg.small_claims_ceiling_ils:,} ₪ (התקרה), תוך ויתור על ההפרש."))
 
-    # R3 – limitation (7 years)
+    # R3 – limitation (7 years; flights: 4 years under the Aviation Services Law, s.19)
     years = _years_mentioned(state)
-    if years and min(years) <= today.year - cfg.limitation_years:
+    if state.claim_type == "flight":
+        limit, why = cfg.flight_limitation_years, "תביעה לפי חוק שירותי תעופה מתיישנת"
+    else:
+        limit, why = cfg.limitation_years, "תביעה אזרחית מתיישנת בדרך כלל"
+    if years and min(years) <= today.year - limit:
         flags.append(Flag(code="R3_LIMITATION", severity="warning",
-                          message_he=f"חלק מהאירועים התרחשו לפני כ-{today.year - min(years)} שנים. תביעה אזרחית מתיישנת בדרך כלל "
-                                     f"אחרי {cfg.limitation_years} שנים, ולכן מומלץ לבדוק זאת לפני ההגשה."))
+                          message_he=f"חלק מהאירועים התרחשו לפני כ-{today.year - min(years)} שנים. {why} "
+                                     f"אחרי {limit} שנים, ולכן מומלץ לבדוק זאת לפני ההגשה."))
 
     # R9 – no attempt to resolve with the defendant
     contacts_fv = state.fields.get("contacts")

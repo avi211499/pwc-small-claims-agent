@@ -31,3 +31,27 @@ def test_structured_output_schemas_are_closed(model):
     assert objects, "schema has no objects?"
     for path, obj in objects:
         assert obj.get("additionalProperties") is False, f"open object at {path}"
+
+
+def test_model_routing_per_stage(monkeypatch):
+    """Interview phrasing runs on the fast model; everything that produces facts or text stays strong."""
+    import sys
+    import types
+
+    from agent import llm as llm_mod
+
+    fake = types.ModuleType("anthropic")
+    fake.Anthropic = lambda **kw: object()
+    monkeypatch.setitem(sys.modules, "anthropic", fake)
+    monkeypatch.delenv("CLAIMS_MODEL", raising=False)
+    monkeypatch.delenv("CLAIMS_FAST_MODEL", raising=False)
+
+    client = llm_mod.AnthropicLLM()
+    assert client.model_for("interview") == llm_mod.FAST_MODEL
+    for purpose in ("extract", "gap_finder", "draft", "revise", "judge"):
+        assert client.model_for(purpose) == llm_mod.DEFAULT_MODEL
+
+    monkeypatch.setenv("CLAIMS_MODEL", "claude-haiku-5-5")
+    forced = llm_mod.AnthropicLLM()
+    assert forced.model_for("interview") == "claude-haiku-5-5"
+    assert forced.model_for("judge") == "claude-haiku-5-5"

@@ -22,6 +22,14 @@ from pydantic import BaseModel
 T = TypeVar("T", bound=BaseModel)
 
 DEFAULT_MODEL = "claude-opus-5-5"
+FAST_MODEL = "claude-sonnet-5-5"
+
+# Model per stage: the fast model only where a mistake is harmless and latency is felt
+# (phrasing questions the code already chose). Stages whose output becomes facts or the
+# document itself (extract, gap_finder, draft, revise, judge) stay on the strong model.
+STAGE_MODELS = {
+    "interview": FAST_MODEL,
+}
 LOG_DIR = Path(__file__).resolve().parents[2] / "logs"
 
 # $ per 1M tokens: (input, output, cache_read, cache_write_5m)
@@ -106,16 +114,24 @@ class AnthropicLLM:
     def __init__(self, model: str | None = None, log_dir: Path = LOG_DIR):
         import anthropic  # imported lazily so tests don't need credentials
 
+        # CLAIMS_MODEL (or an explicit model) forces one model for every stage
         self.model = model or os.getenv("CLAIMS_MODEL", DEFAULT_MODEL)
+        self.single_model = bool(model or os.getenv("CLAIMS_MODEL"))
+        self.fast_model = os.getenv("CLAIMS_FAST_MODEL", FAST_MODEL)
         self.client = anthropic.Anthropic(max_retries=3)  # retries 429 / 5xx / network
         self.usage = UsageTracker()
         self.log_dir = log_dir
         self.log_dir.mkdir(exist_ok=True)
         self.log_file = self.log_dir / f"calls-{time.strftime('%Y%m%d')}.jsonl"
 
-    def _common_kwargs(self, system: str, effort: str) -> dict:
+    def model_for(self, purpose: str) -> str:
+        if self.single_model or purpose not in STAGE_MODELS:
+            return self.model
+        return self.fast_model
+
+    def _common_kwargs(self, system: str, effort: str, purpose: str) -> dict:
         return dict(
-            model=self.model,
+            model=self.model_for(purpose),
             max_tokens=16000,
             system=system,
             output_config={"effort": effort},
@@ -165,7 +181,7 @@ class AnthropicLLM:
         response = self.client.beta.messages.parse(
             messages=[{"role": "user", "content": user}],
             output_format=output_model,
-            **self._common_kwargs(system, effort),
+            **self._common_kwargs(system, effort, purpose),
         )
         self._check_stop(response, purpose)
         parsed = response.parsed_output
@@ -178,7 +194,7 @@ class AnthropicLLM:
         started = time.time()
         response = self.client.beta.messages.create(
             messages=[{"role": "user", "content": user}],
-            **self._common_kwargs(system, effort),
+            **self._common_kwargs(system, effort, purpose),
         )
         self._check_stop(response, purpose)
         out = "".join(b.text for b in response.content if b.type == "text").strip()
