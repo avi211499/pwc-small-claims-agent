@@ -84,10 +84,15 @@ def load_persona(persona_id: str) -> dict:
     return yaml.safe_load((PERSONAS_DIR / f"{persona_id}.yaml").read_text(encoding="utf-8"))
 
 
-def run_persona(persona_id: str, max_turns: int = 16, verbose: bool = False) -> SimResult:
+# The simulated user is not what we measure, so it runs on the cheapest model by default.
+SIM_MODEL = "claude-haiku-5-5"
+
+
+def run_persona(persona_id: str, max_turns: int = 16, verbose: bool = False,
+                sim_model: str = SIM_MODEL) -> SimResult:
     persona = load_persona(persona_id)
     expect = persona.get("expect", {})
-    agent_llm, user_llm = AnthropicLLM(), AnthropicLLM()
+    agent_llm, user_llm = AnthropicLLM(), AnthropicLLM(model=sim_model)
     orch, s = Orchestrator(agent_llm), Session()
     sim_system = SIM_SYSTEM.format(behavior=persona.get("behavior", ""))
     out = [f"# Simulation: {persona['title']}", "", f"🤖 {OPENING_MESSAGE}", ""]
@@ -174,5 +179,6 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("persona")
     ap.add_argument("--max-turns", type=int, default=16)
+    ap.add_argument("--sim-model", default=SIM_MODEL, help="model for the simulated user")
     a = ap.parse_args()
-    run_persona(a.persona, a.max_turns, verbose=True)
+    run_persona(a.persona, a.max_turns, verbose=True, sim_model=a.sim_model)

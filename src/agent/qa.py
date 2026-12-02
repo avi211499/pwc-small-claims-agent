@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 
 from . import knowledge
@@ -316,6 +316,7 @@ class QARound:
     warnings: int
     judge_avg: float | None
     judge_failing: list[str]
+    error_codes: list[str] = field(default_factory=list)   # e.g. ["V5_UNKNOWN_DATE@facts[3]"], for debugging runs
 
 
 @dataclass

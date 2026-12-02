@@ -94,7 +94,8 @@ class Orchestrator:
                 round=rnd, errors=len(qa.errors(issues)),
                 warnings=sum(i.severity == "warning" for i in issues),
                 judge_avg=report.average if report else None,
-                judge_failing=[s.criterion for s in report.failing()] if report else []))
+                judge_failing=[s.criterion for s in report.failing()] if report else [],
+                error_codes=[f"{i.code}@{i.where}" for i in qa.errors(issues)]))
             if not problems or rnd == MAX_REVISIONS:
                 break
             content = renumber_annexes(state, self.drafter.revise(state, content, problems))

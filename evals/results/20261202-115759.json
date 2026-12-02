@@ -1,0 +1,62 @@
+[
+ {
+  "persona": "angry_contradicting",
+  "title": "משתמש כועס שסותר את עצמו",
+  "final_phase": "done",
+  "expected_phase": "done",
+  "turns": 10,
+  "questions_per_turn": [
+   2,
+   3,
+   3,
+   3,
+   1,
+   3,
+   1
+  ],
+  "must_ask": [
+   "purchase_date",
+   "receipt_exists",
+   "defendant_address",
+   "contacts"
+  ],
+  "must_ask_covered": [
+   "purchase_date",
+   "receipt_exists",
+   "defendant_address",
+   "contacts"
+  ],
+  "reasked_keys": [],
+  "gap_added": [
+   "gap_fault_after_technician",
+   "gap_food_loss_amount",
+   "gap_store_response_details"
+  ],
+  "flags_announced": [],
+  "expected_flags": [],
+  "placeholders": 2,
+  "qa_passed": true,
+  "qa_revisions": 0,
+  "judge_avg": 4.8,
+  "judge_scores": {
+   "faithfulness": 5,
+   "clarity": 5,
+   "hebrew": 5,
+   "tone": 5,
+   "relief_link": 4
+  },
+  "doc_checks": {
+   "contains '6,000'": true,
+   "not contains 'גנבים'": true,
+   "not contains 'נוכלים'": true,
+   "not contains 'צחוק'": true
+  },
+  "agent_cost": 0.8792,
+  "sim_cost": 0.004,
+  "wall_s": 149.5,
+  "transcript": "evals/results/transcripts/20261202-115759-angry_contradicting-sim.md",
+  "error": null,
+  "recall": 1.0,
+  "passed": true
+ }
+]

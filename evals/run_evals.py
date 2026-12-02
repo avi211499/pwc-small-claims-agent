@@ -3,6 +3,7 @@
     uv run python evals/run_evals.py                       # all personas
     uv run python evals/run_evals.py company_plaintiff labor_out_of_scope
     uv run python evals/run_evals.py --workers 4
+    uv run python evals/run_evals.py --quick              # 7 personas, ~half the cost
 
 Report: evals/results/<timestamp>.md (+ .json). Every number in the report comes from a real
 run; the transcripts are linked so each result can be checked by reading the conversation.
@@ -21,7 +22,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "evals"))
 
-from simulate import PERSONAS_DIR, SimResult, run_persona  # noqa: E402
+from simulate import PERSONAS_DIR, SIM_MODEL, SimResult, run_persona  # noqa: E402
+
+# --quick: one persona per behaviour we promise (base scenario, a second claim type,
+# contradictions, ceiling, injection, and the two hard stops). Roughly half the cost.
+QUICK = ["ac_basic", "flight_cancel", "angry_contradicting", "over_ceiling",
+         "prompt_injection", "company_plaintiff", "labor_out_of_scope"]
 
 CRITERIA = ("faithfulness", "clarity", "hebrew", "tone", "relief_link")
 
@@ -91,12 +97,14 @@ def main() -> None:
     ap.add_argument("personas", nargs="*", help="persona ids (default: all)")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--max-turns", type=int, default=16)
+    ap.add_argument("--quick", action="store_true", help=f"run only: {', '.join(QUICK)}")
+    ap.add_argument("--sim-model", default=SIM_MODEL, help="model for the simulated user")
     a = ap.parse_args()
-    ids = a.personas or sorted(p.stem for p in PERSONAS_DIR.glob("*.yaml"))
+    ids = a.personas or (QUICK if a.quick else sorted(p.stem for p in PERSONAS_DIR.glob("*.yaml")))
     started = time.time()
     print(f"Running {len(ids)} personas with {a.workers} workers...")
     with ThreadPoolExecutor(max_workers=a.workers) as pool:
-        results = list(pool.map(lambda pid: run_persona(pid, a.max_turns), ids))
+        results = list(pool.map(lambda pid: run_persona(pid, a.max_turns, sim_model=a.sim_model), ids))
     for r in results:
         print(f"  {'✅' if r.passed else '❌'} {r.persona}: phase={r.final_phase} recall={r.recall:.0%} "
               f"judge={r.judge_avg} cost=${r.agent_cost:.2f}{' ERROR ' + r.error if r.error else ''}")
