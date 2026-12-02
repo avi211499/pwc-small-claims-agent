@@ -76,3 +76,15 @@ def test_court_city_suggestion():
     s = ClaimState()
     s.fields["defendant_address"] = FieldValue(value="רחוב הרצל 10, ראשון לציון", status=FieldStatus.PROVIDED)
     assert rules.suggest_court_city(s) == "ראשון לציון"
+
+
+def test_flight_limitation_is_four_years():
+    """Aviation Services Law s.19: 4 years, not the general 7."""
+    from datetime import date
+    today = date(2026, 12, 2)
+    flight = ClaimState(claim_type="flight")
+    flight.events = [Event(date="מאי 2021", description="טיסה בוטלה", source_quote="x")]
+    assert "R3_LIMITATION" in {f.code for f in rules.evaluate(flight, today=today)}
+    other = ClaimState(claim_type="other")
+    other.events = [Event(date="מאי 2021", description="הלוואה", source_quote="x")]
+    assert "R3_LIMITATION" not in {f.code for f in rules.evaluate(other, today=today)}

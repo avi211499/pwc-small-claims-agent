@@ -78,7 +78,7 @@ def test_law_outside_allowlist_is_caught():
 
 def test_section_outside_allowlist_is_caught():
     c = clean_content(legal_grounds=[LegalGround(source_id="sale_law_s11",
-                                                 text='בניגוד לסעיף 28 לחוק המכר, התשכ"ח-1968.')])
+                                                 text='בניגוד לסעיף 22 לחוק המכר, התשכ"ח-1968.')])
     assert "V4_UNKNOWN_SECTION" in codes(c)
 
 
@@ -183,6 +183,48 @@ def test_allowlist_law_names_and_sections_are_parsed():
     """Regression: 'סעיף' ends with a final pe (ף). A regex written for 'סעיפ' silently
     failed to parse single-section citations."""
     laws = qa._allowed_laws(ac_full_state())
-    assert laws["חוק המכר"] == {"11", "14", "15"}
+    assert laws["חוק המכר"] == {"7", "9", "11", "14", "15", "16", "17", "28"}
     assert "*" in laws["חוק החוזים (תרופות בשל הפרת חוזה)"]
     assert all(not name.startswith("סעיף") for name in laws)
+
+
+def test_subsection_and_and_list_citations_are_checked():
+    """'סעיף 11(ב)' and 'סעיפים 7 ו-9' must be parsed, both on the allowlist side and in the draft."""
+    ok = clean_content(legal_grounds=[LegalGround(source_id="sale_law_s7_9",
+                                                  text='בהתאם לסעיפים 7 ו-9 לחוק המכר, התשכ"ח-1968.')])
+    assert "V4_UNKNOWN_SECTION" not in codes(ok)
+    bad = clean_content(legal_grounds=[LegalGround(source_id="sale_law_s11",
+                                                   text='בהתאם לסעיפים 7 ו-22 לחוק המכר, התשכ"ח-1968.')])
+    assert "V4_UNKNOWN_SECTION" in codes(bad)
+    bad_sub = clean_content(legal_grounds=[LegalGround(source_id="sale_law_s11",
+                                                       text='בהתאם לסעיף 22(א) לחוק המכר, התשכ"ח-1968.')])
+    assert "V4_UNKNOWN_SECTION" in codes(bad_sub)
+
+
+def test_two_letter_section_suffix_is_parsed():
+    """Sections like '25יד' (two Hebrew letters) must parse as one section, not be skipped."""
+    from agent.knowledge import legal_sources
+    srcs = legal_sources()
+    laws = {}
+    orig = qa.allowed_sources
+    try:
+        qa.allowed_sources = lambda s: [srcs["rental_s25yd"]]
+        laws = qa._allowed_laws(None)
+    finally:
+        qa.allowed_sources = orig
+    assert laws["חוק השכירות והשאילה"] == {"25יד"}
+
+
+def test_regulation_citations_are_parsed_and_checked():
+    """'תקנות 10 ו-11 לתקנות ...' cites regulations; the whole-regulations entry keeps '*'."""
+    from agent.knowledge import legal_sources
+    srcs = legal_sources()
+    orig = qa.allowed_sources
+    try:
+        qa.allowed_sources = lambda s: [srcs["warranty_r10_11"]]
+        laws = qa._allowed_laws(None)
+        assert laws["תקנות הגנת הצרכן (אחריות ושירות לאחר מכירה)"] == {"10", "11"}
+        qa.allowed_sources = lambda s: [srcs["warranty_regs"]]
+        assert "*" in qa._allowed_laws(None)["תקנות הגנת הצרכן (אחריות ושירות לאחר מכירה)"]
+    finally:
+        qa.allowed_sources = orig

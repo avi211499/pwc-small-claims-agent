@@ -112,7 +112,7 @@ def test_waived_ceiling_shows_capped_amount():
 def test_guide_has_fee_and_unverified_sources_warning():
     g = render(ac_full_state(), ac_content()).guide_md
     assert "אגרה משוערת: **50 ₪** (1% מהסכום" in g
-    assert "לא אומתו" in g                          # sources are unverified for now
+    assert "לא אומתו" not in g                      # the only cited source (sale_law_s11) is verified
     assert "הונחה שנת 2026" in g                    # assumptions surfaced to the user
 
 

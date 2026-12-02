@@ -33,7 +33,7 @@ _MONTH_ALT = "|".join(HEB_MONTHS)
 
 CASE_LAW_RE = re.compile(r'(?<![א-ת])[ובלמכש]?(ע"א|רע"א|בג"ץ|בג"צ|ע"פ|רע"פ|דנ"א|ת"א|תא"מ|ת"ק|רת"ק|ע"ע|עע"מ)\s*\d')
 LAW_WORD_RE = re.compile(r"(?<![א-ת])([לבו]?)(חוק|תקנות|פקודת)\s+(?=[א-ת(])")
-SECTION_RE = re.compile(r"(?:סעיף|סעיפים)\s+(\d+[א-ת]?)(?:\s*[-–]\s*(\d+[א-ת]?))?\s+[לב](חוק|תקנות|פקודת)")
+SECTION_RE = re.compile(r"(?:סעיף|סעיפים|תקנה|תקנות)\s+(\d+[א-ת]{0,2})(?:\([^)]*\))?(?:\s*(?:[-–]|ו-?)\s*(\d+[א-ת]{0,2})(?:\([^)]*\))?)?\s+[לב](חוק|תקנות|פקודת)")
 FULL_DATE_RE = re.compile(r"\b(\d{1,2})\.(\d{1,2})\.(\d{4})\b")
 NUM_DATE_RE = re.compile(r"(?<![\d,])(\d{1,2})[./](\d{1,2})(?:[./](\d{2,4}))?(?![\d,])")
 HEB_DATE_RE = re.compile(rf"(\d{{1,2}})\s*(?:[בל]-?)?\s*({_MONTH_ALT})")
@@ -140,7 +140,7 @@ def check_annexes(state: ClaimState, content: DraftContent) -> list[Issue]:
 # ---- V4 -------------------------------------------------------------------
 def _law_name(cite: str) -> str:
     cite = _norm(cite)
-    cite = re.sub(r"^(?:סעיף|סעיפים)\s+[\d\-–,\sא-ת]*?\s*ל(?=חוק|תקנות|פקודת)", "", cite)
+    cite = re.sub(r"^(?:סעיף|סעיפים|תקנה|תקנות)\s+\d[\d\-–,\sא-ת()]*?\s*ל(?=חוק|תקנות|פקודת)", "", cite)
     return cite.split(",")[0].strip()
 
 
@@ -151,16 +151,21 @@ def _allowed_laws(state: ClaimState) -> dict[str, set[str]]:
         cite = _norm(src.cite_he)
         name = _law_name(cite)
         short = re.sub(r"\s*\[[^\]]+\]\s*$", "", name)      # "פקודת הנזיקין [נוסח חדש]" -> also "פקודת הנזיקין"
-        m = re.match(r"(?:סעיף|סעיפים)\s+(\d+[א-ת]?)(?:\s*[-–]\s*(\d+[א-ת]?))?", cite)
+        # "סעיף 11 ל..." / "סעיפים 14-15 ל..." / "סעיפים 7 ו-9 ל..." / "סעיפים 2, 3 ו-7 ל..."
+        m = re.match(r"(?:סעיף|סעיפים|תקנה|תקנות)\s+(\d.*?)\s+ל(?=\S)", cite)
         secs = laws.setdefault(name, set())
         if short != name:
             secs = laws.setdefault(short, secs)
         if m:
-            a, b = m.group(1), m.group(2)
-            if b and a.isdigit() and b.isdigit():
-                secs |= {str(x) for x in range(int(a), int(b) + 1)}
-            else:
-                secs.add(a)
+            for part in re.split(r"\s*,\s*|\s+ו-?", m.group(1)):
+                r = re.fullmatch(r"(\d+[א-ת]{0,2})(?:\([^)]*\))?(?:\s*[-–]\s*(\d+[א-ת]{0,2}))?", part.strip())   # "11(ב)" -> 11
+                if not r:
+                    continue
+                a, b = r.group(1), r.group(2)
+                if b and a.isdigit() and b.isdigit():
+                    secs |= {str(x) for x in range(int(a), int(b) + 1)}
+                else:
+                    secs.add(a)
         else:
             secs.add("*")
     return laws

@@ -40,5 +40,5 @@ overrides:
   incident_summary:
     label_he: "מה הפגם"
     hint_he: "מה בדיוק לא עובד?"
-legal_sources: [sale_law_s11, sale_law_s14_15, contracts_remedies, contracts_remedies_s13, contracts_general_s39, warranty_regs, consumer_protection_law]
+legal_sources: [sale_law_s11, sale_law_s14_15, sale_law_s16, sale_law_s17, sale_law_s28, sale_law_s7_9, contracts_remedies, contracts_remedies_s6_9, contracts_remedies_s10, contracts_remedies_s13, contracts_remedies_s14, contracts_general_s39, contracts_general_s15, warranty_regs, warranty_r2_6, warranty_r10_11, warranty_r19, consumer_protection_law, consumer_s2, consumer_s4, consumer_s14c_14h, consumer_s18a, consumer_s31, consumer_s31a, consumer_s32, consumer_s36]
 damage_hints_he: ["מחיר המוצר", "הוצאות נלוות שנגרמו בגלל התקלה", "עוגמת נפש"]

@@ -63,5 +63,5 @@ overrides:
     hint_he: "האם הרכב שייך לחברה (רכב חברה / ליסינג)? אם כן, מה שם החברה?"
   evidence:
     hint_he: "אילו ראיות יש לך: תמונות מהתאונה, החלפת פרטים, הצעת מחיר / שמאות / חשבונית, עדים, אישור משטרה?"
-legal_sources: [torts_negligence, contracts_general_s39]
+legal_sources: [torts_negligence, torts_s41, torts_s76, torts_s86, contracts_general_s39]
 damage_hints_he: ["עלות התיקון (לפי שמאות / הצעת מחיר / חשבונית)", "השתתפות עצמית", "ירידת ערך", "שכר שמאי", "הוצאות (רכב חלופי, גרירה)", "עוגמת נפש"]

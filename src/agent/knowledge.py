@@ -58,6 +58,7 @@ class ProcedureConfig(BaseModel):
     fee_min_ils: int
     max_claims_per_year_same_court: int
     limitation_years: int
+    flight_limitation_years: int = 4
     online_attachments_max_mb: int
     service_days_before_hearing: int
     defense_days: int

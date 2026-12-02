@@ -67,4 +67,4 @@ tests/                pytest עם FakeLLM + AppTest לממשק
 - [x] שלבים 11–12: משתמש מדומה + 11 פרסונות + runner מקבילי עם דוח: **11/11, recall של 100%, שופט 4.33, 0.97$ לתביעה** ([דוח](evals/results/20261130-121145.md))
 - [x] שלב 13: [הסבר התהליך בעמוד אחד](docs/04-הסבר-התהליך.pdf) + [דוגמאות פלט](examples/README.md) (מזגן, תאונת רכב)
 - [x] שלב 14: [תסריט דמו + תוכנית ב'](docs/05-תסריט-דמו.md) + `scripts/preflight.py`
-- [ ] אימות ידני של מקורות החקיקה (`verified: true` ב-`knowledge/legal_sources.yaml`)
+- [x] אימות ידני של מקורות החקיקה: 48 מקורות אומתו מול הנוסח הרשמי (ויקיטקסט / נבו), `allow_unverified_legal_sources: false`

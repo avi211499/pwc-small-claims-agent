@@ -44,5 +44,5 @@ overrides:
   defendant_address:
     label_he: "כתובת המשכיר"
     hint_he: "מה כתובת המגורים של המשכיר (מופיעה לרוב בחוזה)?"
-legal_sources: [rental_law, contracts_remedies, contracts_general_s39]
+legal_sources: [rental_law, rental_s25j, rental_s9_25h, rental_s25t, rental_s25yd, contracts_remedies, contracts_remedies_s11b, contracts_general_s39]
 damage_hints_he: ["סכום הפיקדון", "עוגמת נפש"]

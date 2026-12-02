@@ -10,6 +10,7 @@ fee_min_ils: 50                         # [לאמת מול טבלת האגרות
 
 max_claims_per_year_same_court: 5
 limitation_years: 7                     # חוק ההתיישנות, תשי"ח-1958
+flight_limitation_years: 4              # סעיף 19 לחוק שירותי תעופה: 4 שנים מיום העילה
 
 online_attachments_max_mb: 30           # הגשה מקוונת: PDF בלבד, עד 30MB בסך הכל
 service_days_before_hearing: 60         # מסירה לנתבע לפחות 60 יום לפני הדיון
@@ -17,4 +18,4 @@ defense_days: 30                        # כתב הגנה תוך 30 יום
 
 # בפיתוח מותר לנסח עם מקורות שלא אומתו (עם אזהרה בפלט).
 # לפני הגשה או דמו: לאמת את המקורות ב-legal_sources.yaml ולהחליף ל-false.
-allow_unverified_legal_sources: true
+allow_unverified_legal_sources: false
