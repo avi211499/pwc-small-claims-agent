@@ -6,6 +6,8 @@ A Hebrew-language AI agent that interviews a private individual, identifies what
 
 **Architecture principle:** deterministic code decides *what* is missing; the LLM decides *how* to ask.
 
+📊 **Presentation:** [Small-claims AI agent (PDF, Hebrew)](docs/small-claims-agent-presentation.pdf)
+
 ## Key features
 
 - Guided Hebrew interview with a live "what the agent knows" panel (Streamlit, full RTL)
